@@ -1,0 +1,380 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Enum\EventStatus;
+use App\Enum\ItemDistributionType;
+use App\Http\Controllers\Controller;
+use App\Models\Community;
+use App\Models\CommunityMember;
+use App\Models\Event;
+use App\Models\Item;
+use App\Models\ItemExpense;
+use App\Models\Participant;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class EventPageController extends Controller
+{
+    public function show(Event $event)
+    {
+        $event->load(['host', 'community', 'participants.user']);
+
+        $isHost = (int) Auth::id() === (int) $event->host_id;
+        $isParticipant = $event->participants->contains('user_id', Auth::id());
+
+        // Daftar seluruh pemain potensial (Host + Peserta terdaftar)
+        $allPlayers = collect();
+        if ($event->host) {
+            $allPlayers->push($event->host);
+        }
+        foreach ($event->participants as $p) {
+            if ($p->user && (int) $p->user->id !== (int) $event->host_id) {
+                $allPlayers->push($p->user);
+            }
+        }
+
+        // Ambil daftar Item & ItemExpense dari model asli Anda
+        $items = Item::with('expenses.user')
+            ->where('event_id', $event->id)
+            ->orderBy('id')
+            ->get();
+
+        $globalItems = $items->filter(fn ($i) => $i->distribution_type === ItemDistributionType::GLOBAL)->values();
+        $nonGlobalItems = $items->filter(fn ($i) => $i->distribution_type !== ItemDistributionType::GLOBAL)->values();
+
+        // Ambil daftar pertandingan
+        $matches = Schema::hasTable('matches')
+            ? DB::table('matches')->where('event_id', $event->id)->orderBy('id')->get()->map(function ($m) {
+                $m->players = Schema::hasTable('match_participants')
+                    ? DB::table('match_participants')
+                        ->join('users', 'users.id', '=', 'match_participants.user_id')
+                        ->where('match_participants.match_id', $m->id)
+                        ->select('users.id', 'users.name')
+                        ->get()
+                    : collect();
+                return $m;
+            })
+            : collect();
+
+        // Hitung rincian pembagian biaya berdasarkan Item (Global) & ItemExpense (Non-Global)
+        $breakdown = $this->computeDuesBreakdown($event, $allPlayers, $globalItems, $nonGlobalItems, true);
+
+        return view('events.show', compact(
+            'event',
+            'isHost',
+            'isParticipant',
+            'allPlayers',
+            'items',
+            'globalItems',
+            'nonGlobalItems',
+            'matches',
+            'breakdown'
+        ));
+    }
+
+    public function create(Request $request)
+    {
+        $user = Auth::user();
+
+        // Hanya tampilkan komunitas di mana user adalah OWNER (bukan anggota biasa)
+        $communities = Community::where('owner_id', $user->id)->get();
+
+        $selectedCommunityId = $request->query('community_id');
+
+        return view('events.create', compact('communities', 'selectedCommunityId'));
+    }
+
+    public function markUserPaid(Request $request, Event $event, int $user)
+    {
+        Gate::authorize('manageDetails', $event);
+
+        $amount = max(0, (int) $request->input('amount', 0));
+
+        $participant = Participant::firstOrCreate(
+            ['event_id' => $event->id, 'user_id' => $user],
+            ['fee_to_pay' => $amount]
+        );
+
+        if (Schema::hasColumn('participants', 'fee_to_pay') && $amount > 0 && (int) $participant->fee_to_pay === 0) {
+            $participant->fee_to_pay = $amount;
+        }
+
+        if (Schema::hasColumn('participants', 'is_paid')) {
+            $participant->is_paid = ! (bool) $participant->is_paid;
+        }
+
+        $participant->save();
+
+        return redirect()
+            ->route('events.show', ['event' => $event->slug, 'tab' => 'biaya'])
+            ->with('success', 'Status pembayaran peserta berhasil diperbarui!');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name'            => ['required', 'string', 'max:255'],
+            'description'     => ['nullable', 'string'],
+            'event_date'      => ['required', 'date'],
+            'event_time'      => ['required', 'date_format:H:i'],
+            'duration'        => ['required', 'integer', 'min:1', 'max:12'],
+            'location'        => ['required', 'string', 'max:255'],
+            'latitude'        => ['nullable', 'numeric'],
+            'longitude'       => ['nullable', 'numeric'],
+            'place_photo_url' => ['nullable', 'url'],
+            'community_id'    => ['nullable', 'integer', 'exists:communities,id'],
+        ]);
+
+        $community = ! empty($validated['community_id'])
+            ? Community::findOrFail($validated['community_id'])
+            : null;
+
+        Gate::authorize('create', [Event::class, $community]);
+
+        $startTime = Carbon::parse($validated['event_date'] . ' ' . $validated['event_time']);
+        $endTime = $startTime->copy()->addHours((int) $validated['duration']);
+
+        $event = Event::create([
+            'name'           => $validated['name'],
+            'slug'           => Str::slug($validated['name']) . '-' . Str::random(5),
+            'description'    => $validated['description'],
+            'location'       => $validated['location'],
+            'latitude'       => $validated['latitude'] ?? null,
+            'longitude'      => $validated['longitude'] ?? null,
+            'location_image' => $validated['place_photo_url'] ?? null,
+            'start_time'     => $startTime,
+            'end_time'       => $endTime,
+            'community_id'   => $community?->id,
+            'host_id'        => Auth::id(),
+            'status'         => EventStatus::PLANNED,
+        ]);
+
+        return redirect()
+            ->route('events.show', $event->slug)
+            ->with('success', 'Jadwal acara berhasil dibuat!');
+    }
+
+    public function join(Event $event)
+    {
+        Gate::authorize('apply', $event);
+
+        if ($event->community_id && $event->community?->is_public) {
+            CommunityMember::firstOrCreate([
+                'community_id' => $event->community_id,
+                'user_id'      => Auth::id(),
+            ]);
+        }
+
+        Participant::firstOrCreate([
+            'event_id' => $event->id,
+            'user_id'  => Auth::id(),
+        ]);
+
+        return redirect()
+            ->route('events.show', $event->slug)
+            ->with('success', 'Berhasil bergabung ke acara ' . $event->name . '!');
+    }
+
+    /**
+     * Buat Pertandingan & otomatis catat ItemExpense untuk peserta yang terlibat
+     */
+    public function storeMatch(Request $request, Event $event)
+    {
+        Gate::authorize('manageDetails', $event);
+
+        $validated = $request->validate([
+            'team_a'         => ['nullable', 'string', 'max:100'],
+            'team_b'         => ['nullable', 'string', 'max:100'],
+            'score_a'        => ['nullable', 'integer', 'min:0'],
+            'score_b'        => ['nullable', 'integer', 'min:0'],
+            'participants'   => ['required', 'array', 'min:1'],
+            'participants.*' => ['integer', 'exists:users,id'],
+            'item_qtys'      => ['nullable', 'array'],
+            'item_qtys.*'    => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        DB::transaction(function () use ($event, $validated) {
+            $playerIds = array_values(array_unique($validated['participants']));
+
+            if (Schema::hasTable('matches')) {
+                $matchNum = DB::table('matches')->where('event_id', $event->id)->count() + 1;
+                $matchId = DB::table('matches')->insertGetId([
+                    'event_id'   => $event->id,
+                    'team_a'     => $validated['team_a'] ?: 'Match #' . $matchNum . ' (Tim A)',
+                    'team_b'     => $validated['team_b'] ?: 'Tim B',
+                    'score_a'    => $validated['score_a'] ?? 0,
+                    'score_b'    => $validated['score_b'] ?? 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                if (Schema::hasTable('match_participants')) {
+                    foreach ($playerIds as $uid) {
+                        DB::table('match_participants')->insert([
+                            'match_id'   => $matchId,
+                            'user_id'    => $uid,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
+            }
+
+            // Catat pemakaian item non-global ke ItemExpense untuk peserta yang bermain
+            if (! empty($validated['item_qtys'])) {
+                foreach ($validated['item_qtys'] as $itemId => $qty) {
+                    $qty = (int) $qty;
+                    if ($qty <= 0) {
+                        continue;
+                    }
+
+                    $item = Item::where('id', $itemId)->where('event_id', $event->id)->first();
+                    if (! $item || $item->distribution_type === ItemDistributionType::GLOBAL) {
+                        continue;
+                    }
+
+                    foreach ($playerIds as $uid) {
+                        $existing = ItemExpense::where([
+                            'event_id' => $event->id,
+                            'item_id'  => $item->id,
+                            'user_id'  => $uid,
+                        ])->first();
+
+                        ItemExpense::updateOrCreate(
+                            [
+                                'event_id' => $event->id,
+                                'item_id'  => $item->id,
+                                'user_id'  => $uid,
+                            ],
+                            [
+                                'qty' => ($existing?->qty ?? 0) + $qty,
+                            ]
+                        );
+                    }
+                }
+            }
+        });
+
+        return redirect()
+            ->route('events.show', $event->slug)
+            ->with('success', 'Pertandingan dan pemakaian item peserta berhasil disimpan!')
+            ->with('active_tab', 'pertandingan');
+    }
+
+    /**
+     * Terapkan & simpan perhitungan iuran akhir ke tabel participants
+     */
+    public function calculateDues(Request $request, Event $event)
+    {
+        Gate::authorize('manageDetails', $event);
+
+        $includeHost = $request->boolean('include_host', true);
+        $event->load(['host', 'participants.user']);
+
+        $allPlayers = collect();
+        if ($event->host) {
+            $allPlayers->push($event->host);
+        }
+        foreach ($event->participants as $p) {
+            if ($p->user && (int) $p->user->id !== (int) $event->host_id) {
+                $allPlayers->push($p->user);
+            }
+        }
+
+        $items = Item::with('expenses')->where('event_id', $event->id)->get();
+        $globalItems = $items->filter(fn ($i) => $i->distribution_type === ItemDistributionType::GLOBAL)->values();
+        $nonGlobalItems = $items->filter(fn ($i) => $i->distribution_type !== ItemDistributionType::GLOBAL)->values();
+
+        $breakdown = $this->computeDuesBreakdown($event, $allPlayers, $globalItems, $nonGlobalItems, $includeHost);
+
+        if (Schema::hasColumn('participants', 'fee_to_pay')) {
+            foreach ($breakdown['per_player'] as $userId => $row) {
+                if ((int) $userId === (int) $event->host_id && ! $includeHost && $row['total'] === 0) {
+                    Participant::where('event_id', $event->id)->where('user_id', $userId)->delete();
+                    continue;
+                }
+
+                Participant::updateOrCreate(
+                    ['event_id' => $event->id, 'user_id' => $userId],
+                    ['fee_to_pay' => $row['total']]
+                );
+            }
+        }
+
+        return redirect()
+            ->route('events.show', $event->slug)
+            ->with('success', 'Tagihan iuran akhir berhasil diterapkan ke Daftar Iuran!')
+            ->with('active_tab', 'biaya');
+    }
+
+    public function complete(Event $event)
+    {
+        Gate::authorize('manageDetails', $event);
+
+        $event->update([
+            'status'   => EventStatus::COMPLETED,
+            'end_time' => now(),
+        ]);
+
+        return redirect()
+            ->route('events.show', $event->slug)
+            ->with('success', 'Acara telah dinyatakan berakhir!');
+    }
+
+    private function computeDuesBreakdown(Event $event, $allPlayers, $globalItems, $nonGlobalItems, bool $includeHost): array
+    {
+        // Mendukung nama kolom 'price' atau 'amount' pada model Item
+        $getItemPrice = fn ($item) => (int) ($item->price ?? $item->amount ?? 0);
+
+        $totalGlobalCost = $globalItems->sum(fn ($i) => $getItemPrice($i) * (int) ($i->qty ?? 1));
+
+        $globalBearers = $allPlayers->filter(function ($u) use ($event, $includeHost) {
+            return (int) $u->id === (int) $event->host_id ? $includeHost : true;
+        });
+
+        $divider = max(1, $globalBearers->count());
+        $globalSharePerPerson = $totalGlobalCost > 0 ? (int) ceil($totalGlobalCost / $divider) : 0;
+
+        $perPlayer = [];
+        foreach ($allPlayers as $player) {
+            $isHostPlayer = (int) $player->id === (int) $event->host_id;
+            $gShare = ($isHostPlayer && ! $includeHost) ? 0 : $globalSharePerPerson;
+
+            $perPlayer[$player->id] = [
+                'user'         => $player,
+                'is_host'      => $isHostPlayer,
+                'global_share' => $gShare,
+                'is_paid'      => (bool) ($participantRecord->is_paid ?? false),
+                'item_share'   => 0,
+                'total'        => $gShare,
+            ];
+        }
+
+        $totalPersonalItemCost = 0;
+        foreach ($nonGlobalItems as $item) {
+            $unitPrice = $getItemPrice($item);
+            foreach ($item->expenses as $expense) {
+                $cost = $unitPrice * (int) $expense->qty;
+                $totalPersonalItemCost += $cost;
+
+                if (isset($perPlayer[$expense->user_id])) {
+                    $perPlayer[$expense->user_id]['item_share'] += $cost;
+                    $perPlayer[$expense->user_id]['total'] += $cost;
+                }
+            }
+        }
+
+        return [
+            'total_global'   => $totalGlobalCost,
+            'total_personal' => $totalPersonalItemCost,
+            'grand_total'    => $totalGlobalCost + $totalPersonalItemCost,
+            'per_player'     => $perPlayer,
+        ];
+    }
+}

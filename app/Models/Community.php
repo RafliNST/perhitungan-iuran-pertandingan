@@ -25,11 +25,9 @@ class Community extends Model
         'owner_id',
     ];
 
-    protected function casts() {
-        return [
-            'is_public' => 'boolean'
-        ];
-    }
+    protected $casts = [
+        'is_public' => 'boolean',
+    ];
 
     #[Override]
     public function getRouteKeyName()
