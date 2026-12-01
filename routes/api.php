@@ -32,7 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/community-members', [CommunityMemberController::class, 'store'])
         ->name('community-members.store');
-    Route::delete('/communities/{community}/members/{user}', [CommunityMemberController::class, 'destroyByUser']);
+    Route::delete('/communities/{community}/members/{user}', [CommunityMemberController::class, 'destroyByUser'])->name('community-members.destroyByUser');
 
     Route::post('/events', [EventController::class, 'store'])->name('events.store');
     Route::match(['put', 'patch'], '/events/{event}', [EventController::class, 'update'])->name('events.update');
@@ -41,18 +41,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/participants', [ParticipantController::class, 'store'])->name('participants.store');
 
     // Games
-    Route::get('/events/{event}/games', [GameController::class, 'index']);
-    Route::post('/games', [GameController::class, 'store']);
-    Route::delete('/games/{game}', [GameController::class, 'destroy']);
+    Route::get('/events/{event}/games', [GameController::class, 'index'])->name('games.index');
+    Route::post('/games', [GameController::class, 'store'])->name('games.store');
+    Route::delete('/games/{game}', [GameController::class, 'destroy'])->name('games.destroy');
 
     // Items
-    Route::get('/events/{event}/items', [ItemController::class, 'index']);
-    Route::post('/items', [ItemController::class, 'store']);
-    Route::match(['put', 'patch'], '/items/{item}', [ItemController::class, 'update']);
-    Route::delete('/items/{item}', [ItemController::class, 'destroy']);
+    Route::get('/events/{event}/items', [ItemController::class, 'index'])->name('items.index');
+    Route::post('/items', [ItemController::class, 'store'])->name('items.store');
+    Route::match(['put', 'patch'], '/items/{item}', [ItemController::class, 'update'])->name('items.update');
+    Route::delete('/items/{item}', [ItemController::class, 'destroy'])->name('items.destroy');
 
     // Item Expenses
-    Route::post('/item-expenses', [ItemExpenseController::class, 'store']);
-    Route::match(['put', 'patch'], '/item-expenses/{itemExpense}', [ItemExpenseController::class, 'update']);
-    Route::delete('/item-expenses/{itemExpense}', [ItemExpenseController::class, 'destroy']);
+    Route::post('/item-expenses', [ItemExpenseController::class, 'store'])->name('item-expenses.store');
+    Route::match(['put', 'patch'], '/item-expenses/{itemExpense}', [ItemExpenseController::class, 'update'])->name('item-expenses.update');
+    Route::delete('/item-expenses/{itemExpense}', [ItemExpenseController::class, 'destroy'])->name('item-expenses.destroy');
 });
