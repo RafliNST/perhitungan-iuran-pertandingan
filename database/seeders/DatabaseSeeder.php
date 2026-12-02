@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Community;
 use App\Models\CommunityMember;
 use App\Models\Event;
+use App\Models\Item;
+use App\Models\ItemExpense;
 use App\Models\Participant;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -21,6 +23,9 @@ class DatabaseSeeder extends Seeder
         $users = User::factory()->count(30)->create();
         $communities = Community::factory()->count(20)->recycle($users)->create();
         $events = Event::factory()->count(25)->recycle([$users, $communities])->create();
+
+        $items = Item::factory()->count(50)->recycle($events)->create();
+        $itemExpenses = ItemExpense::factory()->count(100)->recycle([$users, $items, $events])->create();
 
         // 2. Generate array mentah (raw) & insertOrIgnore agar duplikat otomatis di-skip
         $now = now();

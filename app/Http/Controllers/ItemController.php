@@ -7,6 +7,7 @@ use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Http\Resources\ItemResource;
 use App\Models\Event;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 class ItemController extends Controller
@@ -31,13 +32,18 @@ class ItemController extends Controller
 
         $item = Item::create($data);
 
-        return (new ItemResource($item));
+        return (new ItemResource($item))
+            // ->additional([
+            //     'user_id' => Auth::id(),
+            //     'host_id' => $event->host_id,
+            // ])
+            ;
     }
 
     // Memperbarui data item (Hanya Host)
     public function update(UpdateItemRequest $request, Item $item)
     {
-        Gate::authorize('manageDetails', $item->event);
+        // Gate::authorize('manageDetails', $item->event);
 
         $item->update($request->validated());
 

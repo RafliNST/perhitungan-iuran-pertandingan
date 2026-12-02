@@ -82,8 +82,9 @@ class EventPageController extends Controller
     {
         $user = Auth::user();
 
-        // Hanya tampilkan komunitas di mana user adalah OWNER (bukan anggota biasa)
-        $communities = Community::where('owner_id', $user->id)->get();
+        $communities = Community::where('owner_id', $user->id)
+            ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id))
+            ->get();
 
         $selectedCommunityId = $request->query('community_id');
 

@@ -7,15 +7,46 @@
     $statusValue = $event->status instanceof \BackedEnum ? $event->status->value : (string) $event->status;
     $isCompleted = in_array($statusValue, ['completed', 'cancelled'], true);
     $activeTab = request('tab', session('active_tab', 'jadwal'));
-    $courtExpense = $event->relationLoaded('expenses')
-        ? $event->expenses->firstWhere('name', 'Biaya Lapangan')
-        : null;
-    $globalExpenses = $event->relationLoaded('expenses')
-        ? $event->expenses->filter(fn ($e) => $e->name !== 'Biaya Lapangan')
-        : collect();
+
     $matchesList = \Illuminate\Support\Facades\Schema::hasTable('matches')
         ? \Illuminate\Support\Facades\DB::table('matches')->where('event_id', $event->id)->latest()->get()
         : collect();
+
+    // Helper pengecekan status kehadiran peserta (menyesuaikan kolom status / is_present / attended_at)
+    $checkIsPresent = function ($participant): bool {
+        if (! $participant) {
+            return false;
+        }
+        $pStatus = $participant->status ?? null;
+        if ($pStatus instanceof \BackedEnum) {
+            $pStatus = $pStatus->value;
+        }
+
+        return (bool) ($participant->is_present ?? false)
+            || ! empty($participant->attended_at)
+            || in_array(strtolower((string) $pStatus), ['present', 'attended', 'hadir', 'checked_in'], true);
+    };
+
+    // Kumpulkan daftar seluruh orang yang telah HADIR (Host otomatis dianggap hadir)
+    $presentPlayers = collect();
+    if ($event->host) {
+        $presentPlayers->push([
+            'id' => (int) $event->host->id,
+            'name' => $event->host->name . ' (Host)',
+            'short_name' => $event->host->name,
+        ]);
+    }
+
+    foreach ($event->participants->where('user_id', '!=', $event->host_id) as $p) {
+        if ($p->user && $checkIsPresent($p)) {
+            $presentPlayers->push([
+                'id' => (int) $p->user->id,
+                'name' => $p->user->name,
+                'short_name' => $p->user->name,
+            ]);
+        }
+    }
+    $presentPlayers = $presentPlayers->unique('id')->values();
   @endphp
 
   <!-- Header Halaman -->
@@ -65,7 +96,7 @@
 
         <!-- Tab 1: Jadwal -->
         <button type="button" data-tab="jadwal"
-          class="main-tab-btn flex flex-col items-center gap-1.5 text-[#C4F135] transition cursor-pointer">
+          class="main-tab-btn flex flex-col items-center gap-1.5 {{ $activeTab === 'jadwal' ? 'text-[#C4F135]' : 'text-white hover:text-[#C4F135]' }} transition cursor-pointer">
           <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -78,7 +109,7 @@
 
         <!-- Tab 2: Anggota -->
         <button type="button" data-tab="anggota"
-          class="main-tab-btn flex flex-col items-center gap-1.5 text-white hover:text-[#C4F135] transition cursor-pointer">
+          class="main-tab-btn flex flex-col items-center gap-1.5 {{ $activeTab === 'anggota' ? 'text-[#C4F135]' : 'text-white hover:text-[#C4F135]' }} transition cursor-pointer">
           <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -91,7 +122,7 @@
 
         <!-- Tab 3: Pertandingan -->
         <button type="button" data-tab="pertandingan"
-          class="main-tab-btn flex flex-col items-center gap-1.5 text-white hover:text-[#C4F135] transition cursor-pointer">
+          class="main-tab-btn flex flex-col items-center gap-1.5 {{ $activeTab === 'pertandingan' ? 'text-[#C4F135]' : 'text-white hover:text-[#C4F135]' }} transition cursor-pointer">
           <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
@@ -106,7 +137,7 @@
 
         <!-- Tab 4: Absensi -->
         <button type="button" data-tab="absensi"
-          class="main-tab-btn flex flex-col items-center gap-1.5 text-white hover:text-[#C4F135] transition cursor-pointer">
+          class="main-tab-btn flex flex-col items-center gap-1.5 {{ $activeTab === 'absensi' ? 'text-[#C4F135]' : 'text-white hover:text-[#C4F135]' }} transition cursor-pointer">
           <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="6" x2="15" y2="6" />
@@ -119,7 +150,7 @@
 
         <!-- Tab 5: Biaya -->
         <button type="button" data-tab="biaya"
-          class="main-tab-btn flex flex-col items-center gap-1.5 text-white hover:text-[#C4F135] transition cursor-pointer">
+          class="main-tab-btn flex flex-col items-center gap-1.5 {{ $activeTab === 'biaya' ? 'text-[#C4F135]' : 'text-white hover:text-[#C4F135]' }} transition cursor-pointer">
           <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="6" width="16" height="10" rx="1.5" />
@@ -132,13 +163,13 @@
       </nav>
 
       <!-- ==================== PANEL 1: JADWAL ==================== -->
-      <section id="panel-jadwal" class="tab-panel pt-6 space-y-6 text-white text-[15px] sm:text-base font-bold">
+      <section id="panel-jadwal" class="tab-panel {{ $activeTab === 'jadwal' ? '' : 'hidden' }} pt-6 space-y-6 text-white text-[15px] sm:text-base font-bold">
         <div class="flex items-center gap-4">
           <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
-          <span>{{ $event->start_time->translatedFormat('l, d F Y') }}</span>
+          <span>{{ $event->start_time?->translatedFormat('l, d F Y') ?? 'Tanggal belum ditentukan' }}</span>
         </div>
 
         <div class="flex items-center gap-4">
@@ -146,7 +177,9 @@
             <circle cx="12" cy="13" r="8" />
             <path d="M12 9v4l2.5 1.5" />
           </svg>
-          <span>{{ $event->start_time->format('H:i') }} - {{ $event->end_time->format('H:i') }} WIB</span>
+          <span>
+            {{ $event->start_time?->format('H:i') ?? '--:--' }} - {{ $event->end_time?->format('H:i') ?? 'Selesai' }} WIB
+          </span>
         </div>
 
         <div class="flex items-start gap-4">
@@ -173,29 +206,61 @@
         @endif
       </section>
 
-      <!-- ==================== PANEL 2: ANGGOTA ==================== -->
-      <section id="panel-anggota" class="tab-panel hidden pt-6">
+      <!-- ==================== PANEL 2: ANGGOTA (DENGAN BORDER STATUS KEHADIRAN) ==================== -->
+      <section id="panel-anggota" class="tab-panel {{ $activeTab === 'anggota' ? '' : 'hidden' }} pt-6">
+        <!-- Legenda Status Kehadiran -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-white/10 text-xs">
+          <span class="text-white/75 font-semibold">Status Kehadiran:</span>
+          <div class="flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5 text-[#C4F135] font-semibold">
+              <span class="w-3 h-3 rounded-full border-2 border-[#C4F135] inline-block"></span>
+              Hadir
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-white/65 font-semibold">
+              <span class="w-3 h-3 rounded-full border-2 border-dashed border-white/40 inline-block"></span>
+              Belum Hadir
+            </span>
+          </div>
+        </div>
+
         <div>
           <h2 class="text-white text-base sm:text-lg font-bold">Host</h2>
-          <div class="mt-3 flex items-center gap-3">
-            <div class="w-12 h-12 rounded-full bg-[#C4F135] text-[#162536] font-bold flex items-center justify-center">
+          <div class="mt-3 inline-flex items-center gap-3 p-3 rounded-2xl bg-[#192838] border-2 border-[#C4F135]">
+            <div class="w-12 h-12 rounded-full bg-[#C4F135] text-[#162536] font-bold flex items-center justify-center ring-2 ring-[#C4F135]/40">
               {{ strtoupper(substr($event->host?->name ?? 'H', 0, 2)) }}
             </div>
-            <span class="text-white font-semibold">{{ $event->host?->name ?? 'Host Acara' }}</span>
+            <div>
+              <p class="text-white font-semibold">{{ $event->host?->name ?? 'Host Acara' }}</p>
+              <span class="inline-block mt-0.5 text-[11px] font-bold text-[#C4F135]">Hadir</span>
+            </div>
           </div>
         </div>
 
         <div class="mt-7">
-          <h2 class="text-white text-base sm:text-lg font-bold">
-            Peserta Terdaftar ({{ $event->participants->where('user_id', '!=', $event->host_id)->count() }})
-          </h2>
-          <div class="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-white text-base sm:text-lg font-bold">
+              Peserta Terdaftar ({{ $event->participants->where('user_id', '!=', $event->host_id)->count() }})
+            </h2>
+            <span class="text-xs font-semibold text-[#C4F135]">
+              {{ $presentPlayers->count() }} Orang Hadir
+            </span>
+          </div>
+
+          <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             @forelse ($event->participants->where('user_id', '!=', $event->host_id) as $p)
-              <div class="flex flex-col items-center text-center">
-                <div class="w-12 h-12 rounded-full bg-white/15 text-white font-bold flex items-center justify-center text-sm">
+              @php
+                $isPresent = $checkIsPresent($p);
+              @endphp
+              <div class="p-3 rounded-2xl bg-[#192838] flex flex-col items-center text-center transition {{ $isPresent ? 'border-2 border-[#C4F135] shadow-[0_0_12px_rgba(196,241,53,0.15)]' : 'border-2 border-dashed border-white/30 opacity-80' }}">
+                <div class="w-12 h-12 rounded-full font-bold flex items-center justify-center text-sm border-2 {{ $isPresent ? 'bg-[#C4F135]/20 text-[#C4F135] border-[#C4F135]' : 'bg-white/10 text-white/75 border-white/30' }}">
                   {{ strtoupper(substr($p->user?->name ?? 'P', 0, 2)) }}
                 </div>
-                <span class="mt-1.5 text-xs text-white/90 truncate w-full">{{ $p->user?->name ?? 'Peserta' }}</span>
+                <span class="mt-2 text-xs sm:text-sm font-semibold text-white truncate w-full">
+                  {{ $p->user?->name ?? 'Peserta' }}
+                </span>
+                <span class="mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $isPresent ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-white/10 text-white/60' }}">
+                  {{ $isPresent ? 'Hadir' : 'Belum Hadir' }}
+                </span>
               </div>
             @empty
               <p class="col-span-full text-sm text-white/60">Belum ada peserta lain yang bergabung.</p>
@@ -204,14 +269,14 @@
         </div>
       </section>
 
-      <!-- ==================== PANEL 3: PERTANDINGAN ==================== -->
-      <section id="panel-pertandingan" class="tab-panel hidden pt-6 space-y-6">
+      <!-- ==================== PANEL 3: PERTANDINGAN (TAB PANE TIM A & TIM B) ==================== -->
+      <section id="panel-pertandingan" class="tab-panel {{ $activeTab === 'pertandingan' ? '' : 'hidden' }} pt-6 space-y-6">
         <div class="flex items-center justify-between">
           <h2 class="text-white text-base sm:text-lg font-bold">Daftar Pertandingan</h2>
           <span class="text-xs text-[#C4F135] font-semibold">{{ $matchesList->count() }} Match</span>
         </div>
 
-        <!-- Daftar Pertandingan -->
+        <!-- Daftar Pertandingan Tersimpan -->
         <div class="space-y-3">
           @forelse ($matchesList as $match)
             <div class="p-4 rounded-2xl bg-[#192838] border border-white/10 flex items-center justify-between gap-3 text-white">
@@ -230,34 +295,107 @@
 
         <!-- Form Tambah Pertandingan (Khusus Host & Acara Aktif) -->
         @if ($isHost && ! $isCompleted)
-          <form method="POST" action="{{ route('events.matches.store', $event->slug) }}"
-            class="p-4 rounded-2xl bg-[#162536] border border-white/15 space-y-4">
+          <form id="create-match-form" method="POST" action="{{ route('events.matches.store', $event->slug) }}"
+            class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-white/15 space-y-4">
             @csrf
-            <h3 class="text-sm sm:text-base font-bold text-[#C4F135]">+ Catat Hasil Pertandingan</h3>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-white/80 mb-1">Tim / Pemain A</label>
-                <input type="text" name="team_a" placeholder="Contoh: Tim A" required
-                  class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-[#C4F135]">+ Catat Hasil Pertandingan</h3>
+              <span id="available-players-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#C4F135]/15 text-[#C4F135]">
+                Tersedia: {{ $presentPlayers->count() }} Hadir
+              </span>
+            </div>
+
+            <!-- Hidden Inputs untuk dikirim ke Backend -->
+            <input type="hidden" name="team_a" id="match-team-a-name" />
+            <input type="hidden" name="team_b" id="match-team-b-name" />
+            <div id="match-hidden-players"></div>
+
+            <!-- Tab Header: Tim A vs Tim B -->
+            <div role="tablist" class="grid grid-cols-2 gap-1.5 bg-[#192838] p-1.5 rounded-xl border border-white/10">
+              <button type="button" id="match-tab-btn-a" onclick="switchMatchTeamTab('a')"
+                class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-[#C4F135] text-[#162536] transition cursor-pointer">
+                Tim A (<span id="count-team-a">0</span>)
+              </button>
+              <button type="button" id="match-tab-btn-b" onclick="switchMatchTeamTab('b')"
+                class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold text-white/75 hover:text-white transition cursor-pointer">
+                Tim B (<span id="count-team-b">0</span>)
+              </button>
+            </div>
+
+            <!-- TAB PANE TIM A -->
+            <div id="match-pane-a" class="space-y-4">
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                  <label class="block text-xs text-white/80 mb-1">Label Tim A (Opsional)</label>
+                  <input type="text" id="label-team-a" placeholder="Otomatis dari nama anggota"
+                    class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Skor Tim A</label>
+                  <input type="number" name="score_a" id="score-team-a" value="0" min="0" required
+                    class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold text-center focus:outline-none" />
+                </div>
               </div>
+
+              <!-- Tambah Anggota ke Tim A dari Daftar Peserta Hadir -->
               <div>
-                <label class="block text-xs text-white/80 mb-1">Tim / Pemain B</label>
-                <input type="text" name="team_b" placeholder="Contoh: Tim B" required
-                  class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
+                <label class="block text-xs text-white/80 mb-1.5">Tambah Anggota Tim A (Peserta Hadir)</label>
+                <div class="flex items-center gap-2">
+                  <select id="select-player-a"
+                    class="flex-1 h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs sm:text-sm font-semibold focus:outline-none">
+                  </select>
+                  <button type="button" id="btn-add-player-a" onclick="addPlayerToTeam('a')"
+                    class="h-10 px-4 rounded-lg bg-[#C4F135] hover:brightness-95 disabled:opacity-40 disabled:cursor-not-allowed text-[#162536] text-xs sm:text-sm font-bold shrink-0 transition cursor-pointer">
+                    + Tambah
+                  </button>
+                </div>
+              </div>
+
+              <!-- Daftar Anggota Terpilih di Tim A -->
+              <div class="space-y-2">
+                <p class="text-[11px] font-semibold text-white/70">Anggota Tim A:</p>
+                <div id="list-team-a" class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-[#192838] border border-white/10">
+                  <span class="text-xs text-white/45 italic">Belum ada anggota di Tim A.</span>
+                </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-white/80 mb-1">Skor A</label>
-                <input type="number" name="score_a" value="0" min="0" required
-                  class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
+            <!-- TAB PANE TIM B -->
+            <div id="match-pane-b" class="hidden space-y-4">
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                  <label class="block text-xs text-white/80 mb-1">Label Tim B (Opsional)</label>
+                  <input type="text" id="label-team-b" placeholder="Otomatis dari nama anggota"
+                    class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Skor Tim B</label>
+                  <input type="number" name="score_b" id="score-team-b" value="0" min="0" required
+                    class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold text-center focus:outline-none" />
+                </div>
               </div>
+
+              <!-- Tambah Anggota ke Tim B dari Daftar Peserta Hadir -->
               <div>
-                <label class="block text-xs text-white/80 mb-1">Skor B</label>
-                <input type="number" name="score_b" value="0" min="0" required
-                  class="w-full h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
+                <label class="block text-xs text-white/80 mb-1.5">Tambah Anggota Tim B (Peserta Hadir)</label>
+                <div class="flex items-center gap-2">
+                  <select id="select-player-b"
+                    class="flex-1 h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs sm:text-sm font-semibold focus:outline-none">
+                  </select>
+                  <button type="button" id="btn-add-player-b" onclick="addPlayerToTeam('b')"
+                    class="h-10 px-4 rounded-lg bg-[#C4F135] hover:brightness-95 disabled:opacity-40 disabled:cursor-not-allowed text-[#162536] text-xs sm:text-sm font-bold shrink-0 transition cursor-pointer">
+                    + Tambah
+                  </button>
+                </div>
+              </div>
+
+              <!-- Daftar Anggota Terpilih di Tim B -->
+              <div class="space-y-2">
+                <p class="text-[11px] font-semibold text-white/70">Anggota Tim B:</p>
+                <div id="list-team-b" class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-[#192838] border border-white/10">
+                  <span class="text-xs text-white/45 italic">Belum ada anggota di Tim B.</span>
+                </div>
               </div>
             </div>
 
@@ -270,7 +408,7 @@
       </section>
 
       <!-- ==================== PANEL 4: ABSENSI ==================== -->
-      <section id="panel-absensi" class="tab-panel hidden pt-6 text-center">
+      <section id="panel-absensi" class="tab-panel {{ $activeTab === 'absensi' ? '' : 'hidden' }} pt-6 text-center">
         <div class="w-56 h-56 mx-auto bg-[#192838] border-2 border-dashed border-[#C4F135] rounded-2xl p-4 flex items-center justify-center">
           <img src="{{ asset('assets/img/qr.png') }}" alt="QR Absensi" class="w-full h-full object-contain"
             onerror="this.style.display='none'" />
@@ -280,219 +418,236 @@
         </p>
       </section>
 
-      <!-- ==================== PANEL 5: BIAYA (TERINTEGRASI API /api/items & /api/item-expenses) ==================== -->
-<section id="panel-biaya" class="tab-panel {{ $activeTab === 'biaya' ? '' : 'hidden' }} pt-6 space-y-6">
+      <!-- ==================== PANEL 5: BIAYA (DRAFT CONTAINER + SIMPAN KE POST /api/items) ==================== -->
+      <section id="panel-biaya" class="tab-panel {{ $activeTab === 'biaya' ? '' : 'hidden' }} pt-6 space-y-6">
 
-  @if ($isHost && ! $isCompleted)
-    <!-- Form Tambah Item via POST /api/items -->
-    <form id="api-create-item-form" class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-white/15 space-y-4">
-      <h2 class="text-base font-bold text-[#C4F135]">+ Tambah Item Biaya</h2>
+        @if ($isHost && ! $isCompleted)
+          <!-- Form Tambah Item ke Draft Container (Belum Mengirim Request) -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-white/15 space-y-4">
+            <h2 class="text-base font-bold text-[#C4F135]">+ Tambah Item Biaya</h2>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-white/80 mb-1">Nama Item</label>
-          <input type="text" id="item-name-input" placeholder="Contoh: Sewa Lapangan / Shuttlecock" required
-            class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
-        </div>
+            <form id="draft-item-form" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Nama Item</label>
+                  <input type="text" id="item-name-input" placeholder="Contoh: Sewa Lapangan / Shuttlecock" required
+                    class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
+                </div>
 
-        <div>
-          <label class="block text-xs text-white/80 mb-1">Harga Satuan (Rp)</label>
-          <input type="number" id="item-price-input" min="1" placeholder="50000" required
-            class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
-        </div>
-      </div>
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Harga Satuan (Rp)</label>
+                  <input type="number" id="item-price-input" min="1" placeholder="50000" required
+                    class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
+                </div>
+              </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-white/80 mb-1">Tipe Pembagian (`distribution_type`)</label>
-          <select id="item-distribution-input"
-            class="w-full h-11 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none">
-            @foreach (\App\Enum\ItemDistributionType::cases() as $distType)
-              <option value="{{ $distType->value }}">
-                {{ $distType === \App\Enum\ItemDistributionType::GLOBAL ? 'Global (Bagi Rata Semua Peserta)' : 'Non-Global / Per Pemakaian (' . $distType->value . ')' }}
-              </option>
-            @endforeach
-          </select>
-        </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Tipe Pembagian (`distribution_type`)</label>
+                  <select id="item-distribution-input"
+                    class="w-full h-11 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none">
+                    @foreach (\App\Enum\ItemDistributionType::cases() as $distType)
+                      <option value="{{ $distType->value }}">
+                        {{ $distType === \App\Enum\ItemDistributionType::GLOBAL ? 'Global (Bagi Rata Semua Peserta)' : 'Non-Global / Per Pemakaian (' . $distType->value . ')' }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
 
-        <div>
-          <label class="block text-xs text-white/80 mb-1">Qty Awal (Untuk Global)</label>
-          <input type="number" id="item-qty-input" value="1" min="1"
-            class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
-        </div>
-      </div>
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Qty Awal (Untuk Global)</label>
+                  <input type="number" id="item-qty-input" value="1" min="1"
+                    class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
+                </div>
+              </div>
 
-      <button type="submit"
-        class="w-full py-2.5 px-4 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm transition cursor-pointer">
-        Simpan Item ke API
-      </button>
-    </form>
-  @endif
+              <button type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-[#C4F135]/60 text-[#C4F135] font-bold text-sm transition cursor-pointer">
+                + Tambahkan ke Daftar Draft
+              </button>
+            </form>
 
-  <!-- Daftar Item & Rincian Pemakaian (ItemExpense) -->
-  <div class="space-y-3">
-    <h3 class="text-white text-sm sm:text-base font-bold">Daftar Item & Pemakaian Peserta</h3>
+            <!-- Container Item Sementara (Belum Dikirim ke Server) -->
+            <div id="pending-items-wrapper" class="hidden pt-4 border-t border-white/15 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-300 uppercase tracking-wide">
+                  Item Draft Belum Disimpan (<span id="pending-items-count">0</span>)
+                </span>
+              </div>
 
-    @forelse ($items as $item)
-      @php
-        $isGlobalItem = $item->distribution_type === \App\Enum\ItemDistributionType::GLOBAL;
-        $unitPrice = (int) ($item->price ?? $item->amount ?? 0);
-      @endphp
+              <div id="pending-items-container" class="space-y-2.5"></div>
 
-      <div class="p-4 rounded-2xl bg-[#192838] border border-white/10 space-y-3 text-white">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <p class="font-bold text-sm sm:text-base">{{ $item->name }}</p>
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $isGlobalItem ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-[#F46A25]/25 text-[#F46A25]' }}">
-                {{ $isGlobalItem ? 'Global' : 'Per Pemakaian' }}
-              </span>
+              <button type="button" id="save-pending-items-btn"
+                class="w-full py-3 px-4 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm shadow-md transition cursor-pointer">
+                Simpan Semua Item
+              </button>
             </div>
-            <p class="text-xs text-white/75 mt-0.5">
-              Harga: Rp{{ number_format($unitPrice, 0, ',', '.') }}
-              @if ($isGlobalItem && isset($item->qty))
-                × {{ $item->qty }} = <strong>Rp{{ number_format($unitPrice * $item->qty, 0, ',', '.') }}</strong>
+          </div>
+        @endif
+
+        <!-- Daftar Item Tersimpan & Rincian Pemakaian (ItemExpense) -->
+        <div class="space-y-3">
+          <h3 class="text-white text-sm sm:text-base font-bold">Daftar Item & Pemakaian Peserta</h3>
+
+          @forelse ($items as $item)
+            @php
+              $isGlobalItem = $item->distribution_type === \App\Enum\ItemDistributionType::GLOBAL;
+              $unitPrice = (int) ($item->price ?? $item->amount ?? 0);
+            @endphp
+
+            <div class="p-4 rounded-2xl bg-[#192838] border border-white/10 space-y-3 text-white">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <p class="font-bold text-sm sm:text-base">{{ $item->name }}</p>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $isGlobalItem ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-[#F46A25]/25 text-[#F46A25]' }}">
+                      {{ $isGlobalItem ? 'Global' : 'Per Pemakaian' }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-white/75 mt-0.5">
+                    Harga: Rp{{ number_format($unitPrice, 0, ',', '.') }}
+                    @if ($isGlobalItem && isset($item->qty))
+                      × {{ $item->qty }} = <strong>Rp{{ number_format($unitPrice * $item->qty, 0, ',', '.') }}</strong>
+                    @endif
+                  </p>
+                </div>
+
+                @if ($isHost && ! $isCompleted)
+                  <button type="button" onclick="deleteApiItem({{ $item->id }})"
+                    class="text-xs text-red-400 hover:text-red-300 font-bold px-2 py-1 cursor-pointer">
+                    Hapus Item
+                  </button>
+                @endif
+              </div>
+
+              @if (! $isGlobalItem)
+                <div class="pt-2.5 border-t border-white/10 space-y-2">
+                  <p class="text-[11px] text-white/65 font-semibold">Pemakaian Peserta (`item_expenses`):</p>
+
+                  @forelse ($item->expenses as $exp)
+                    <div class="flex items-center justify-between gap-2 bg-[#22364A] px-3 py-2 rounded-xl text-xs">
+                      <span>{{ $exp->user?->name ?? 'Peserta' }} — <strong>{{ $exp->qty }}x</strong> (Rp{{ number_format($unitPrice * $exp->qty, 0, ',', '.') }})</span>
+
+                      @if ($isHost && ! $isCompleted)
+                        <div class="flex items-center gap-2">
+                          <button type="button" onclick="updateApiExpense({{ $exp->id }}, {{ $exp->qty + 1 }})"
+                            class="px-2 py-0.5 rounded bg-[#C4F135] text-[#162536] font-bold cursor-pointer">+1</button>
+                          <button type="button" onclick="deleteApiExpense({{ $exp->id }})"
+                            class="text-red-400 hover:text-red-300 font-bold cursor-pointer">Hapus</button>
+                        </div>
+                      @endif
+                    </div>
+                  @empty
+                    <p class="text-xs text-white/50 italic">Belum ada peserta yang memakai item ini.</p>
+                  @endforelse
+
+                  @if ($isHost && ! $isCompleted)
+                    <div class="pt-1 flex items-center gap-2">
+                      <select id="expense-user-{{ $item->id }}"
+                        class="flex-1 h-9 px-2.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs font-semibold focus:outline-none">
+                        @foreach ($allPlayers as $player)
+                          <option value="{{ $player->id }}">{{ $player->name }}</option>
+                        @endforeach
+                      </select>
+                      <input type="number" id="expense-qty-{{ $item->id }}" value="1" min="1"
+                        class="w-16 h-9 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-center text-xs font-bold focus:outline-none" />
+                      <button type="button" onclick="storeApiExpense({{ $item->id }})"
+                        class="h-9 px-3 rounded-lg bg-[#F46A25] text-white text-xs font-bold cursor-pointer shrink-0">
+                        + Catat
+                      </button>
+                    </div>
+                  @endif
+                </div>
               @endif
+            </div>
+          @empty
+            <p class="text-xs sm:text-sm text-white/60 py-4 text-center bg-[#192838]/60 rounded-xl">
+              Belum ada item biaya yang ditambahkan.
             </p>
+          @endforelse
+        </div>
+
+        <!-- Ringkasan Pembagian Akhir -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-[#C4F135]/40 space-y-4 text-white">
+          <div class="space-y-1.5 text-xs sm:text-sm">
+            <div class="flex justify-between">
+              <span class="text-white/75">Total Item Global:</span>
+              <span class="font-bold">Rp{{ number_format($breakdown['total_global'], 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-white/75">Total Item Pemakaian Peserta:</span>
+              <span class="font-bold">Rp{{ number_format($breakdown['total_personal'], 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-white/15 text-base font-bold text-[#C4F135]">
+              <span>Total Keseluruhan:</span>
+              <span>Rp{{ number_format($breakdown['grand_total'], 0, ',', '.') }}</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-white/15 space-y-2.5">
+            <p class="text-xs font-bold text-white/90 uppercase tracking-wide">Rincian Tagihan Per Orang:</p>
+
+            @foreach ($breakdown['per_player'] as $row)
+              <div class="p-3 rounded-xl bg-[#22364A] flex items-center justify-between gap-3 text-xs sm:text-sm">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <p class="font-bold truncate">{{ $row['user']->name }} {{ $row['is_host'] ? '(Host)' : '' }}</p>
+
+                    @if ($row['total'] > 0)
+                      @if ($row['is_paid'])
+                        <span class="px-2 py-0.5 rounded bg-[#C4F135]/20 text-[#C4F135] text-[10px] font-bold uppercase shrink-0">
+                          Lunas
+                        </span>
+                      @else
+                        <span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold uppercase shrink-0">
+                          Belum Bayar
+                        </span>
+                      @endif
+                    @endif
+                  </div>
+
+                  <p class="text-[11px] text-white/65 mt-0.5">
+                    Global: Rp{{ number_format($row['global_share'], 0, ',', '.') }} •
+                    Item Pribadi: Rp{{ number_format($row['item_share'], 0, ',', '.') }}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="font-extrabold text-[#C4F135]">
+                    Rp{{ number_format($row['total'], 0, ',', '.') }}
+                  </span>
+
+                  @if ($isHost && $row['total'] > 0)
+                    <form method="POST" action="{{ route('events.users.pay', [$event->slug, $row['user']->id]) }}">
+                      @csrf
+                      <input type="hidden" name="amount" value="{{ $row['total'] }}" />
+                      <button type="submit"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer {{ $row['is_paid'] ? 'bg-white/10 text-white/75 hover:bg-white/20' : 'bg-[#C4F135] text-[#162536] hover:brightness-95' }}">
+                        {{ $row['is_paid'] ? 'Batal Lunas' : 'Tandai Lunas' }}
+                      </button>
+                    </form>
+                  @endif
+                </div>
+              </div>
+            @endforeach
           </div>
 
           @if ($isHost && ! $isCompleted)
-            <button type="button" onclick="deleteApiItem({{ $item->id }})"
-              class="text-xs text-red-400 hover:text-red-300 font-bold px-2 py-1 cursor-pointer">
-              Hapus Item
-            </button>
+            <form method="POST" action="{{ route('events.calculate', $event->slug) }}" class="pt-2 space-y-3">
+              @csrf
+              <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer select-none">
+                <input type="checkbox" name="include_host" value="1" checked class="w-4 h-4 rounded accent-[#C4F135]" />
+                <span>Sertakan Host dalam pembagian biaya Global</span>
+              </label>
+
+              <button type="submit"
+                class="w-full py-3.5 px-5 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
+                Terapkan Tagihan ke Daftar Iuran
+              </button>
+            </form>
           @endif
         </div>
-
-        <!-- Jika Non-Global: Tampilkan daftar pemakaian peserta & form tambah via POST /api/item-expenses -->
-        @if (! $isGlobalItem)
-          <div class="pt-2.5 border-t border-white/10 space-y-2">
-            <p class="text-[11px] text-white/65 font-semibold">Pemakaian Peserta (`item_expenses`):</p>
-
-            @forelse ($item->expenses as $exp)
-              <div class="flex items-center justify-between gap-2 bg-[#22364A] px-3 py-2 rounded-xl text-xs">
-                <span>{{ $exp->user?->name ?? 'Peserta' }} — <strong>{{ $exp->qty }}x</strong> (Rp{{ number_format($unitPrice * $exp->qty, 0, ',', '.') }})</span>
-
-                @if ($isHost && ! $isCompleted)
-                  <div class="flex items-center gap-2">
-                    <button type="button" onclick="updateApiExpense({{ $exp->id }}, {{ $exp->qty + 1 }})"
-                      class="px-2 py-0.5 rounded bg-[#C4F135] text-[#162536] font-bold cursor-pointer">+1</button>
-                    <button type="button" onclick="deleteApiExpense({{ $exp->id }})"
-                      class="text-red-400 hover:text-red-300 font-bold cursor-pointer">Hapus</button>
-                  </div>
-                @endif
-              </div>
-            @empty
-              <p class="text-xs text-white/50 italic">Belum ada peserta yang memakai item ini.</p>
-            @endforelse
-
-            @if ($isHost && ! $isCompleted)
-              <div class="pt-1 flex items-center gap-2">
-                <select id="expense-user-{{ $item->id }}"
-                  class="flex-1 h-9 px-2.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs font-semibold focus:outline-none">
-                  @foreach ($allPlayers as $player)
-                    <option value="{{ $player->id }}">{{ $player->name }}</option>
-                  @endforeach
-                </select>
-                <input type="number" id="expense-qty-{{ $item->id }}" value="1" min="1"
-                  class="w-16 h-9 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-center text-xs font-bold focus:outline-none" />
-                <button type="button" onclick="storeApiExpense({{ $item->id }})"
-                  class="h-9 px-3 rounded-lg bg-[#F46A25] text-white text-xs font-bold cursor-pointer shrink-0">
-                  + Catat
-                </button>
-              </div>
-            @endif
-          </div>
-        @endif
-      </div>
-    @empty
-      <p class="text-xs sm:text-sm text-white/60 py-4 text-center bg-[#192838]/60 rounded-xl">
-        Belum ada item biaya yang ditambahkan.
-      </p>
-    @endforelse
-  </div>
-
-  <!-- Ringkasan Pembagian Akhir -->
-  <div class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-[#C4F135]/40 space-y-4 text-white">
-    <div class="space-y-1.5 text-xs sm:text-sm">
-      <div class="flex justify-between">
-        <span class="text-white/75">Total Item Global:</span>
-        <span class="font-bold">Rp{{ number_format($breakdown['total_global'], 0, ',', '.') }}</span>
-      </div>
-      <div class="flex justify-between">
-        <span class="text-white/75">Total Item Pemakaian Peserta:</span>
-        <span class="font-bold">Rp{{ number_format($breakdown['total_personal'], 0, ',', '.') }}</span>
-      </div>
-      <div class="flex justify-between pt-2 border-t border-white/15 text-base font-bold text-[#C4F135]">
-        <span>Total Keseluruhan:</span>
-        <span>Rp{{ number_format($breakdown['grand_total'], 0, ',', '.') }}</span>
-      </div>
-    </div>
-
-    <div class="pt-2 border-t border-white/15 space-y-2.5">
-  <p class="text-xs font-bold text-white/90 uppercase tracking-wide">Rincian Tagihan Per Orang:</p>
-
-  @foreach ($breakdown['per_player'] as $row)
-    <div class="p-3 rounded-xl bg-[#22364A] flex items-center justify-between gap-3 text-xs sm:text-sm">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <p class="font-bold truncate">{{ $row['user']->name }} {{ $row['is_host'] ? '(Host)' : '' }}</p>
-
-          @if ($row['total'] > 0)
-            @if ($row['is_paid'])
-              <span class="px-2 py-0.5 rounded bg-[#C4F135]/20 text-[#C4F135] text-[10px] font-bold uppercase shrink-0">
-                Lunas
-              </span>
-            @else
-              <span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold uppercase shrink-0">
-                Belum Bayar
-              </span>
-            @endif
-          @endif
-        </div>
-
-        <p class="text-[11px] text-white/65 mt-0.5">
-          Global: Rp{{ number_format($row['global_share'], 0, ',', '.') }} •
-          Item Pribadi: Rp{{ number_format($row['item_share'], 0, ',', '.') }}
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2.5 shrink-0">
-        <span class="font-extrabold text-[#C4F135]">
-          Rp{{ number_format($row['total'], 0, ',', '.') }}
-        </span>
-
-        @if ($isHost && $row['total'] > 0)
-          <form method="POST" action="{{ route('events.users.pay', [$event->slug, $row['user']->id]) }}">
-            @csrf
-            <input type="hidden" name="amount" value="{{ $row['total'] }}" />
-            <button type="submit"
-              class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer {{ $row['is_paid'] ? 'bg-white/10 text-white/75 hover:bg-white/20' : 'bg-[#C4F135] text-[#162536] hover:brightness-95' }}">
-              {{ $row['is_paid'] ? 'Batal Lunas' : 'Tandai Lunas' }}
-            </button>
-          </form>
-        @endif
-      </div>
-    </div>
-  @endforeach
-</div>
-
-    @if ($isHost && ! $isCompleted)
-      <form method="POST" action="{{ route('events.calculate', $event->slug) }}" class="pt-2 space-y-3">
-        @csrf
-        <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer select-none">
-          <input type="checkbox" name="include_host" value="1" checked class="w-4 h-4 rounded accent-[#C4F135]" />
-          <span>Sertakan Host dalam pembagian biaya Global</span>
-        </label>
-
-        <button type="submit"
-          class="w-full py-3.5 px-5 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
-          Terapkan Tagihan ke Daftar Iuran
-        </button>
-      </form>
-    @endif
-  </div>
-</section>
+      </section>
 
     </div>
   </main>
@@ -528,7 +683,9 @@
 @endsection
 
 @push('scripts')
+
   <script>
+    const API_TOKEN = @json(session('api_token') ?? auth()->user()?->createToken('web-session')->plainTextToken);
     const EVENT_ID = {{ (int) $event->id }};
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
@@ -538,6 +695,7 @@
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${API_TOKEN}`,
           'X-CSRF-TOKEN': CSRF_TOKEN,
           'X-Requested-With': 'XMLHttpRequest',
         },
@@ -554,29 +712,265 @@
       return res.status === 204 ? null : res.json();
     }
 
-    // 1. POST /api/items
-    document.getElementById('api-create-item-form')?.addEventListener('submit', async (e) => {
+    // ==================== 1. LOGIKA DRAFT ITEM BIAYA ====================
+    let pendingItems = [];
+    const pendingWrapper = document.getElementById('pending-items-wrapper');
+    const pendingContainer = document.getElementById('pending-items-container');
+    const pendingCountEl = document.getElementById('pending-items-count');
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function renderPendingItems() {
+      if (!pendingWrapper || !pendingContainer) return;
+
+      pendingCountEl.textContent = pendingItems.length;
+      pendingWrapper.classList.toggle('hidden', pendingItems.length === 0);
+      pendingContainer.innerHTML = '';
+
+      pendingItems.forEach((item, index) => {
+        const isGlobal = item.distribution_type === 'global';
+        const formattedPrice = new Intl.NumberFormat('id-ID').format(item.price);
+        const totalLine = isGlobal
+          ? `Rp${formattedPrice} × ${item.qty} = Rp${new Intl.NumberFormat('id-ID').format(item.price * item.qty)}`
+          : `Rp${formattedPrice} / pemakaian`;
+
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-[#192838] border border-amber-400/40 flex items-center justify-between gap-3 text-white';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-xs sm:text-sm truncate">${escapeHtml(item.name)}</p>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isGlobal ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-[#F46A25]/25 text-[#F46A25]'}">
+                ${isGlobal ? 'Global' : 'Per Pemakaian'}
+              </span>
+            </div>
+            <p class="text-[11px] text-white/75 mt-0.5">${totalLine}</p>
+          </div>
+          <button type="button" onclick="removePendingItem(${index})"
+            class="text-xs text-red-400 hover:text-red-300 font-bold px-2 py-1 shrink-0 cursor-pointer">
+            Hapus
+          </button>
+        `;
+        pendingContainer.appendChild(card);
+      });
+    }
+
+    function removePendingItem(index) {
+      pendingItems.splice(index, 1);
+      renderPendingItems();
+    }
+
+    // Tambahkan elemen ke container terlebih dahulu (tanpa fetch)
+    document.getElementById('draft-item-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const payload = {
+      const nameInput = document.getElementById('item-name-input');
+      const priceInput = document.getElementById('item-price-input');
+      const distInput = document.getElementById('item-distribution-input');
+      const qtyInput = document.getElementById('item-qty-input');
+
+      const priceVal = parseInt(priceInput.value, 10);
+      const qtyVal = parseInt(qtyInput.value, 10) || 1;
+
+      pendingItems.push({
         event_id: EVENT_ID,
-        name: document.getElementById('item-name-input').value,
-        price: parseInt(document.getElementById('item-price-input').value, 10),
-        amount: parseInt(document.getElementById('item-price-input').value, 10),
-        distribution_type: document.getElementById('item-distribution-input').value,
-        qty: parseInt(document.getElementById('item-qty-input').value, 10) || 1,
-      };
-      await apiRequest('/api/items', 'POST', payload);
-      window.location.reload();
+        name: nameInput.value.trim(),
+        price: priceVal,
+        amount: priceVal,
+        distribution_type: distInput.value,
+        qty: qtyVal,
+      });
+
+      nameInput.value = '';
+      priceInput.value = '';
+      qtyInput.value = '1';
+      renderPendingItems();
     });
 
-    // 2. DELETE /api/items/{item}
+    // Kirim request ke POST /api/items saat tombol Simpan ditekan
+    document.getElementById('save-pending-items-btn')?.addEventListener('click', async function () {
+      if (pendingItems.length === 0) return;
+
+      this.disabled = true;
+      this.textContent = 'Menyimpan Item...';
+
+      try {
+        for (const payload of pendingItems) {
+          await apiRequest('/api/items', 'POST', payload);
+        }
+        pendingItems = [];
+        window.location.href = "{{ route('events.show', [$event->slug, 'tab' => 'biaya']) }}";
+      } catch (err) {
+        this.disabled = false;
+        this.textContent = 'Simpan Semua Item';
+      }
+    });
+
+    // ==================== 2. LOGIKA PERTANDINGAN (TIM A & TIM B TAB PANE) ====================
+    const PRESENT_PLAYERS = @json($presentPlayers);
+    const selectedTeamA = [];
+    const selectedTeamB = [];
+
+    function switchMatchTeamTab(team) {
+      const isA = team === 'a';
+      document.getElementById('match-pane-a')?.classList.toggle('hidden', !isA);
+      document.getElementById('match-pane-b')?.classList.toggle('hidden', isA);
+
+      const btnA = document.getElementById('match-tab-btn-a');
+      const btnB = document.getElementById('match-tab-btn-b');
+      if (!btnA || !btnB) return;
+
+      if (isA) {
+        btnA.classList.add('bg-[#C4F135]', 'text-[#162536]', 'font-bold');
+        btnA.classList.remove('text-white/75', 'font-semibold');
+        btnB.classList.remove('bg-[#C4F135]', 'text-[#162536]', 'font-bold');
+        btnB.classList.add('text-white/75', 'font-semibold');
+      } else {
+        btnB.classList.add('bg-[#C4F135]', 'text-[#162536]', 'font-bold');
+        btnB.classList.remove('text-white/75', 'font-semibold');
+        btnA.classList.remove('bg-[#C4F135]', 'text-[#162536]', 'font-bold');
+        btnA.classList.add('text-white/75', 'font-semibold');
+      }
+    }
+
+    function getAvailablePresentPlayers() {
+      const usedIds = new Set([...selectedTeamA, ...selectedTeamB]);
+      return PRESENT_PLAYERS.filter((p) => !usedIds.has(p.id));
+    }
+
+    function renderMatchTeamsUI() {
+      const selectA = document.getElementById('select-player-a');
+      const selectB = document.getElementById('select-player-b');
+      const btnAddA = document.getElementById('btn-add-player-a');
+      const btnAddB = document.getElementById('btn-add-player-b');
+      if (!selectA || !selectB) return;
+
+      const available = getAvailablePresentPlayers();
+
+      // Update badge sisa pemain hadir yang tersedia
+      const availBadge = document.getElementById('available-players-badge');
+      if (availBadge) {
+        availBadge.textContent = `Tersedia: ${available.length} / ${PRESENT_PLAYERS.length} Hadir`;
+      }
+
+      // Isi opsi dropdown pemain hadir yang masih tersedia
+      [selectA, selectB].forEach((sel) => {
+        sel.innerHTML = '';
+        if (available.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Semua peserta hadir sudah terpilih';
+          sel.appendChild(opt);
+          sel.disabled = true;
+        } else {
+          sel.disabled = false;
+          available.forEach((player) => {
+            const opt = document.createElement('option');
+            opt.value = player.id;
+            opt.textContent = player.name;
+            sel.appendChild(opt);
+          });
+        }
+      });
+
+      btnAddA.disabled = available.length === 0;
+      btnAddB.disabled = available.length === 0;
+
+      // Render daftar chip anggota Tim A dan Tim B
+      document.getElementById('count-team-a').textContent = selectedTeamA.length;
+      document.getElementById('count-team-b').textContent = selectedTeamB.length;
+
+      renderTeamChips('a', selectedTeamA, document.getElementById('list-team-a'));
+      renderTeamChips('b', selectedTeamB, document.getElementById('list-team-b'));
+    }
+
+    function renderTeamChips(teamKey, ids, container) {
+      container.innerHTML = '';
+      if (ids.length === 0) {
+        container.innerHTML = `<span class="text-xs text-white/45 italic">Belum ada anggota di Tim ${teamKey.toUpperCase()}.</span>`;
+        return;
+      }
+
+      ids.forEach((id) => {
+        const player = PRESENT_PLAYERS.find((p) => p.id === id);
+        if (!player) return;
+
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#22364A] border border-[#C4F135]/60 text-white text-xs font-semibold';
+        chip.innerHTML = `
+          <span>${escapeHtml(player.short_name)}</span>
+          <button type="button" onclick="removePlayerFromTeam('${teamKey}', ${id})"
+            class="text-red-400 hover:text-red-300 font-bold ml-1 cursor-pointer" title="Keluarkan">&times;</button>
+        `;
+        container.appendChild(chip);
+      });
+    }
+
+    function addPlayerToTeam(teamKey) {
+      const selectEl = document.getElementById(`select-player-${teamKey}`);
+      const playerId = parseInt(selectEl.value, 10);
+      if (!playerId) return;
+
+      if (teamKey === 'a' && !selectedTeamA.includes(playerId) && !selectedTeamB.includes(playerId)) {
+        selectedTeamA.push(playerId);
+      } else if (teamKey === 'b' && !selectedTeamB.includes(playerId) && !selectedTeamA.includes(playerId)) {
+        selectedTeamB.push(playerId);
+      }
+      renderMatchTeamsUI();
+    }
+
+    function removePlayerFromTeam(teamKey, playerId) {
+      const arr = teamKey === 'a' ? selectedTeamA : selectedTeamB;
+      const idx = arr.indexOf(playerId);
+      if (idx !== -1) arr.splice(idx, 1);
+      renderMatchTeamsUI();
+    }
+
+    document.getElementById('create-match-form')?.addEventListener('submit', (e) => {
+      if (selectedTeamA.length === 0 || selectedTeamB.length === 0) {
+        e.preventDefault();
+        alert('Pilih minimal 1 anggota yang hadir untuk Tim A dan Tim B.');
+        return;
+      }
+
+      const namesA = selectedTeamA
+        .map((id) => PRESENT_PLAYERS.find((p) => p.id === id)?.short_name)
+        .filter(Boolean)
+        .join(' & ');
+      const namesB = selectedTeamB
+        .map((id) => PRESENT_PLAYERS.find((p) => p.id === id)?.short_name)
+        .filter(Boolean)
+        .join(' & ');
+
+      const customLabelA = document.getElementById('label-team-a').value.trim();
+      const customLabelB = document.getElementById('label-team-b').value.trim();
+
+      document.getElementById('match-team-a-name').value = customLabelA ? `${customLabelA} (${namesA})` : namesA;
+      document.getElementById('match-team-b-name').value = customLabelB ? `${customLabelB} (${namesB})` : namesB;
+
+      // Sertakan array ID pemain untuk backend
+      const hiddenContainer = document.getElementById('match-hidden-players');
+      hiddenContainer.innerHTML = '';
+      selectedTeamA.forEach((id) => {
+        hiddenContainer.insertAdjacentHTML('beforeend', `<input type="hidden" name="team_a_players[]" value="${id}" />`);
+      });
+      selectedTeamB.forEach((id) => {
+        hiddenContainer.insertAdjacentHTML('beforeend', `<input type="hidden" name="team_b_players[]" value="${id}" />`);
+      });
+    });
+
+    renderMatchTeamsUI();
+
+    // ==================== 3. ENDPOINT API ITEM & EXPENSE EKSISTING ====================
     async function deleteApiItem(itemId) {
       if (!confirm('Hapus item ini?')) return;
       await apiRequest(`/api/items/${itemId}`, 'DELETE');
-      window.location.reload();
+      window.location.href = "{{ route('events.show', [$event->slug, 'tab' => 'biaya']) }}";
     }
 
-    // 3. POST /api/item-expenses
     async function storeApiExpense(itemId) {
       const userId = parseInt(document.getElementById(`expense-user-${itemId}`).value, 10);
       const qty = parseInt(document.getElementById(`expense-qty-${itemId}`).value, 10) || 1;
@@ -586,22 +980,20 @@
         user_id: userId,
         qty: qty,
       });
-      window.location.reload();
+      window.location.href = "{{ route('events.show', [$event->slug, 'tab' => 'biaya']) }}";
     }
 
-    // 4. PATCH /api/item-expenses/{itemExpense}
     async function updateApiExpense(expenseId, newQty) {
       await apiRequest(`/api/item-expenses/${expenseId}`, 'PATCH', { qty: newQty });
-      window.location.reload();
+      window.location.href = "{{ route('events.show', [$event->slug, 'tab' => 'biaya']) }}";
     }
 
-    // 5. DELETE /api/item-expenses/{itemExpense}
     async function deleteApiExpense(expenseId) {
       await apiRequest(`/api/item-expenses/${expenseId}`, 'DELETE');
-      window.location.reload();
+      window.location.href = "{{ route('events.show', [$event->slug, 'tab' => 'biaya']) }}";
     }
 
-    // Navigasi Tab Utama
+    // ==================== 4. NAVIGASI TAB UTAMA & MODAL ====================
     const tabBtns = document.querySelectorAll('.main-tab-btn');
     const tabPanels = document.querySelectorAll('.tab-panel');
     tabBtns.forEach((btn) => {
@@ -617,7 +1009,6 @@
       });
     });
 
-    // Modal Akhiri Acara
     const completeModal = document.getElementById('complete-event-modal');
     document.getElementById('open-complete-modal-btn')?.addEventListener('click', () => {
       completeModal.classList.remove('hidden');

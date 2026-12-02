@@ -41,7 +41,7 @@
               <label class="block text-white text-base sm:text-lg font-bold">
                 Pilih Hari & Tanggal
               </label>
-              <input type="date" id="event-date" name="event_date"
+              <input type="date" id="event-date" name="event_date" min="{{ now()->format('Y-m-d') }}"
                 value="{{ old('event_date', now()->addDay()->format('Y-m-d')) }}" required
                 class="bg-[#192838] text-[#C4F135] text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg border border-white/15 [color-scheme:dark] focus:outline-none focus:border-[#C4F135]" />
             </div>

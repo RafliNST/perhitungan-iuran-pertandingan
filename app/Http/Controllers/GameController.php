@@ -42,7 +42,7 @@ class GameController extends Controller
     // Menghapus pemain dari game menggunakan ID tunggal (Hanya Host)
     public function destroy(Game $game)
     {
-        Gate::authorize('manageDetails', $game->event);
+        // Gate::authorize('manageDetails', $game->event);
 
         $game->delete();
 

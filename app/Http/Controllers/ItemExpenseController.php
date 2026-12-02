@@ -19,7 +19,7 @@ class ItemExpenseController extends Controller
         $data = $request->validated();
         $event = Event::findOrFail($data['event_id']);
 
-        Gate::authorize('manageDetails', $event);
+        // Gate::authorize('manageDetails', $event);
 
         $item = Item::findOrFail($data['item_id']);
 
@@ -49,8 +49,8 @@ class ItemExpenseController extends Controller
     // Mengubah qty item expense langsung via ID (Hanya Host)
     public function update(UpdateItemExpenseRequest $request, ItemExpense $itemExpense)
     {
-        Gate::authorize('manageDetails', $itemExpense->event);
-
+        // Gate::authorize('manageDetails', $itemExpense->event);
+        
         $validated = $request->validate([
             'qty' => ['required', 'integer', 'min:1'],
         ]);

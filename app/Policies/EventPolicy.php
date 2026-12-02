@@ -2,76 +2,57 @@
 
 namespace App\Policies;
 
-use App\Enum\EventStatus;
 use App\Models\Community;
 use App\Models\Event;
 use App\Models\User;
 
 class EventPolicy
 {
-    // Jika event dibuat di bawah komunitas, pastikan user adalah owner atau member komunitas tsb
+    /**
+     * Owner maupun anggota terdaftar komunitas dapat membuat acara di komunitas tersebut.
+     */
     public function create(User $user, ?Community $community = null): bool
     {
-        // Jika acara dikaitkan ke komunitas, wajib pemilik (owner) komunitas tsb
-        if ($community) {
-            return (int) $user->id === (int) $community->owner_id;
+        if (! $community) {
+            return true;
         }
 
-        // Jika acara mandiri (tanpa komunitas), semua user login boleh membuat
-        return true;
+        $isOwner = (int) $user->id === (int) $community->owner_id;
+        $isMember = $community->members()->where('user_id', $user->id)->exists();
+
+        return $isOwner || $isMember;
     }
 
-    // Hanya host yang boleh mengubah event (dan event belum dibatalkan)
+    /**
+     * Host acara berhak memperbarui detail acara.
+     */
     public function update(User $user, Event $event): bool
     {
-        return (int) $user->id === (int) $event->host_id
-            && $event->status !== EventStatus::CANCELLED;
+        return (int) $user->id === (int) $event->host_id;
     }
 
-    // Delete hanya mengubah status -> hanya host yang boleh & belum cancelled
+    /**
+     * Host acara berhak menghapus acara.
+     */
     public function delete(User $user, Event $event): bool
     {
-        return (int) $user->id === (int) $event->host_id
-            && $event->status !== EventStatus::CANCELLED;
+        return (int) $user->id === (int) $event->host_id;
     }
 
-    // Aturan pendaftaran peserta (apply)
-    public function apply(User $user, Event $event, ?int $targetUserId = null): bool
-    {
-        if (! $event->isOpenForRegistration()) {
-            return false;
-        }
-
-        $applicantId = $targetUserId ?? $user->id;
-
-        if ((int) $applicantId === (int) $event->host_id) {
-            return false;
-        }
-
-        if ((int) $applicantId !== (int) $user->id && (int) $user->id !== (int) $event->host_id) {
-            return false;
-        }
-
-        if ($event->community_id) {
-            $community = $event->community;
-
-            // Izinkan semua user login jika komunitas bersifat publik
-            if ($community && (bool) $community->is_public) {
-                return true;
-            }
-
-            // Jika komunitas privat, wajib owner atau member komunitas tersebut
-            return $community && (
-                (int) $applicantId === (int) $community->owner_id
-                || $community->members()->where('user_id', $applicantId)->exists()
-            );
-        }
-
-        return true;
-    }
+    /**
+     * Host acara berhak mengelola detail acara, pertandingan, absensi,
+     * serta menambahkan item biaya/konsumsi & item expense.
+     */
     public function manageDetails(User $user, Event $event): bool
     {
-        return (int) $user->id === (int) $event->host_id
-            && $event->status !== EventStatus::CANCELLED;
+        return (int) $user->id === (int) $event->host_id;
+    }
+
+    /**
+     * Peserta lain dapat mendaftar ke acara selama bukan Host.
+     */
+    public function apply(User $user, Event $event): bool
+    {
+        return (int) $user->id !== (int) $event->host_id;
     }
 }

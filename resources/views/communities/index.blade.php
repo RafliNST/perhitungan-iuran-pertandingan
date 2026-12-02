@@ -478,13 +478,11 @@
         joinForm.classList.remove('hidden');
         createEventBtn.classList.add('hidden');
       } else {
+        // Baik owner maupun anggota komunitas yang sudah bergabung dapat membuat acara
         createEventBtn.href = data.create_event_url;
         createEventBtn.classList.remove('hidden');
         joinForm.classList.add('hidden');
       }
-
-      detailModal.classList.remove('hidden');
-      detailModal.classList.add('flex');
     }
 
     function tutupDetailKomunitas() {

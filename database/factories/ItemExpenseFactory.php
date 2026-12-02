@@ -18,7 +18,10 @@ class ItemExpenseFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'user_id' => $this->faker->randomElement(\App\Models\User::pluck('id')->toArray()),
+            'item_id' => $this->faker->randomElement(\App\Models\Item::pluck('id')->toArray()),
+            'event_id' => $this->faker->randomElement(\App\Models\Event::pluck('id')->toArray()),
+            'qty' => $this->faker->numberBetween(1, 5),
         ];
     }
 }

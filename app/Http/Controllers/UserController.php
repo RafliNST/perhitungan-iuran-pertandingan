@@ -63,22 +63,29 @@ class UserController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->only('email', 'password');
+        $credentials = $request->validate([
+            'email'    => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
 
-        $user = User::where('email', $credentials['email'])->first();
-
-        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return response()->json([
-                'message' => 'email atau kata sandi salah'
-            ], 401);
+                'message' => 'Email atau password salah.',
+            ], 422);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // Wajib jika request berasal dari domain stateful (browser)
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
 
-        return (new UserResource($user))
-            ->additional(['token' => $token])
-            ->response()
-            ->setStatusCode(200);
+        $user = Auth::user();
+
+        return response()->json([
+            'message' => 'Login berhasil',
+            'user'    => $user,
+            'token'   => $user->createToken('web-token')->plainTextToken,
+        ]);
     }
 
     /**

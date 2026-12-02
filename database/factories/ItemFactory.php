@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enum\ItemDistributionType;
+use App\Models\Event;
 use App\Models\Item;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,7 +20,10 @@ class ItemFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'event_id' => Event::inRandomOrder()->first()?->id ?? Event::factory(),
+            'name' => $this->faker->word(),
+            'price' => $this->faker->numberBetween(10000, 100000),
+            'distribution_type' => $this->faker->randomElement(ItemDistributionType::cases()),
         ];
     }
 }
