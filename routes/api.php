@@ -40,6 +40,7 @@ Route::name('api.')->group(function() {
         Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
         
         Route::post('/participants', [ParticipantController::class, 'store'])->name('participants.store');
+        Route::post('/participants/{participant}/mark-paid', [ParticipantController::class, 'markPaid'])->name('participants.markPaid');
 
         // Games
         Route::get('/events/{event}/games', [GameController::class, 'index']);    
@@ -56,5 +57,8 @@ Route::name('api.')->group(function() {
         Route::post('/item-expenses', [ItemExpenseController::class, 'store']);
         Route::delete('/item-expenses/{itemExpense}', [ItemExpenseController::class, 'destroy']);
         Route::post('/items', [ItemController::class, 'store']);
-        });
+
+        // Absensi
+        Route::post('/participants/attend', [ParticipantController::class, 'attend'])->name('participants.attend');
+    });
 });

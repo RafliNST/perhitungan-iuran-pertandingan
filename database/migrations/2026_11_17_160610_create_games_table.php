@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('games', function (Blueprint $table) {
             $table->id();
+            $table->integer('score')->unsigned();
             $table->bigInteger('team_id')->unsigned();
             $table->foreignId('event_id')->constrained('events', 'id')->onDelete('cascade');
             $table->foreignId('community_id')->constrained('communities', 'id')->onDelete('cascade');

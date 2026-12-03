@@ -55,4 +55,10 @@ class EventPolicy
     {
         return (int) $user->id !== (int) $event->host_id;
     }
+
+    public function markPaid(User $user, Event $event, $participant): bool
+    {
+        // Hanya host acara yang dapat menandai peserta lain sebagai sudah membayar
+        return (int) $user->id === (int) $event->host_id;
+    }
 }

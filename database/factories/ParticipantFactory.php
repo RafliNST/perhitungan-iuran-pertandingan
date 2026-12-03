@@ -22,12 +22,12 @@ class ParticipantFactory extends Factory
     {
         $event = Event::inRandomOrder()->first();
         $participant = User::inRandomOrder()->first();
-        $payment_status = fake()->randomElement(PaymentStatus::cases())->value;
 
         return [
             'event_id' => $event->id,
             'user_id' => $participant->id,
-            'payment_status' => $payment_status,
+            'attended_at' => now()->subDays(random_int(0, 30)),
+            'is_paid' => random_int(0, 1) === 1,
             'fee_total' => fake()->numberBetween(15000, 55000)
         ];
     }

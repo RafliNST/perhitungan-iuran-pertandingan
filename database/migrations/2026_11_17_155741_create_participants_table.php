@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('event_id')->constrained('events', 'id')->onDelete('cascade');
             $table->foreignId('user_id')->constrained('users', 'id')->onDelete('cascade');
-            $table->string('payment_status')->default(PaymentStatus::PENDING->value);
+            $table->boolean('is_paid')->default(false);
             $table->dateTime('attended_at')->nullable();
             $table->decimal('fee_total', 12, 2)->default(0);
             $table->timestamps();

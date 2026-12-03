@@ -18,7 +18,7 @@ class ParticipantResource extends JsonResource
             'id'             => $this->id,
             'event_id'       => (int) $this->event_id,
             'user_id'        => (int) $this->user_id,
-            'payment_status' => $this->payment_status?->value,
+            'is_paid'        => $this->is_paid,
             'fee_total'      => (float) $this->fee_total,
             'attended_at'    => $this->attended_at,
             'user'           => new UserResource($this->whenLoaded('user')),

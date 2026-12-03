@@ -8,17 +8,24 @@ use Illuminate\Database\Eloquent\Model;
 class Participant extends Model
 {
     use HasFactory;
+    protected $table = 'participants';
+    protected $primaryKey = 'id';
+    protected $keyType = 'int';
+    public $incrementing = true;
+    public $timestamps = true;
 
     protected $fillable = [
         'event_id',
         'user_id',
-        'fee_to_pay',
+        'fee_total',
         'is_paid',
+        'attended_at',
     ];
 
     protected $casts = [
-        'fee_to_pay' => 'integer',
+        'fee_total' => 'integer',
         'is_paid'    => 'boolean',
+        'attended_at' => 'datetime',
     ];
 
     public function event()

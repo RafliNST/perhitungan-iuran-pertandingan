@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\Item;
 use App\Models\ItemExpense;
 use App\Models\Participant;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,22 +49,48 @@ class EventPageController extends Controller
         $globalItems = $items->filter(fn ($i) => $i->distribution_type === ItemDistributionType::GLOBAL)->values();
         $nonGlobalItems = $items->filter(fn ($i) => $i->distribution_type !== ItemDistributionType::GLOBAL)->values();
 
-        // Ambil daftar pertandingan
-        $matches = Schema::hasTable('matches')
-            ? DB::table('matches')->where('event_id', $event->id)->orderBy('id')->get()->map(function ($m) {
-                $m->players = Schema::hasTable('match_participants')
-                    ? DB::table('match_participants')
-                        ->join('users', 'users.id', '=', 'match_participants.user_id')
-                        ->where('match_participants.match_id', $m->id)
-                        ->select('users.id', 'users.name')
-                        ->get()
-                    : collect();
-                return $m;
-            })
-            : collect();
+        // Ambil daftar pertandingan dari tabel games, kelompokkan per team_id lalu pasangkan 2 tim (Tim A vs Tim B)
+        $gamesByTeam = \App\Models\Game::with('user')
+            ->where('event_id', $event->id)
+            ->orderBy('team_id')
+            ->get()
+            ->groupBy('team_id')
+            ->values();
+
+        $matches = $gamesByTeam->chunk(2)->map(function ($pair) {
+            $pair = $pair->values();
+            $teamAPlayers = $pair->get(0) ?? collect();
+            $teamBPlayers = $pair->get(1) ?? collect();
+
+            $teamAId = $teamAPlayers->first()?->team_id ?? '-';
+            $teamBId = $teamBPlayers->first()?->team_id ?? '-';
+
+            return (object) [
+                'team_a_id' => $teamAId,
+                'team_b_id' => $teamBId,
+                'team_a'    => $teamAPlayers->pluck('user.name')->filter()->join(' / ') ?: "Team #{$teamAId}",
+                'team_b'    => $teamBPlayers->pluck('user.name')->filter()->join(' / ') ?: "Team #{$teamBId}",
+                'score_a'   => (int) ($teamAPlayers->first()?->score ?? 0),
+                'score_b'   => (int) ($teamBPlayers->first()?->score ?? 0),
+            ];
+        })->values();
 
         // Hitung rincian pembagian biaya berdasarkan Item (Global) & ItemExpense (Non-Global)
         $breakdown = $this->computeDuesBreakdown($event, $allPlayers, $globalItems, $nonGlobalItems, true);
+
+        // Sinkronkan status is_paid dan participant_id terbaru dari tabel participants
+        $participantsByUser = $event->participants->keyBy('user_id');
+
+        $breakdown['per_player'] = collect($breakdown['per_player'] ?? [])
+            ->map(function (array $row) use ($participantsByUser) {
+                $participant = $participantsByUser->get($row['user']->id);
+
+                $row['participant_id'] = $participant?->id;
+                $row['is_paid'] = (bool) ($participant?->is_paid ?? false);
+
+                return $row;
+            })
+            ->all();
 
         return view('events.show', compact(
             'event',
@@ -77,7 +104,6 @@ class EventPageController extends Controller
             'breakdown'
         ));
     }
-
     public function create(Request $request)
     {
         $user = Auth::user();
@@ -91,30 +117,29 @@ class EventPageController extends Controller
         return view('events.create', compact('communities', 'selectedCommunityId'));
     }
 
-    public function markUserPaid(Request $request, Event $event, int $user)
+    public function markUserPaid(Request $request, Event $event, User $user)
     {
         Gate::authorize('manageDetails', $event);
 
-        $amount = max(0, (int) $request->input('amount', 0));
+        $participant = Participant::where('event_id', $event->id)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
 
-        $participant = Participant::firstOrCreate(
-            ['event_id' => $event->id, 'user_id' => $user],
-            ['fee_to_pay' => $amount]
-        );
+        $newPaidStatus = ! (bool) $participant->is_paid;
 
-        if (Schema::hasColumn('participants', 'fee_to_pay') && $amount > 0 && (int) $participant->fee_to_pay === 0) {
-            $participant->fee_to_pay = $amount;
+        $participant->update([
+            'is_paid'   => $newPaidStatus,
+            'fee_total' => $request->input('amount', $participant->fee_total),
+        ]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'message' => $newPaidStatus ? 'Ditandai Lunas.' : 'Status lunas dibatalkan.',
+                'is_paid' => $newPaidStatus,
+            ]);
         }
 
-        if (Schema::hasColumn('participants', 'is_paid')) {
-            $participant->is_paid = ! (bool) $participant->is_paid;
-        }
-
-        $participant->save();
-
-        return redirect()
-            ->route('events.show', ['event' => $event->slug, 'tab' => 'biaya'])
-            ->with('success', 'Status pembayaran peserta berhasil diperbarui!');
+        return back()->with('success', 'Status pembayaran berhasil diperbarui.');
     }
 
     public function store(Request $request)

@@ -18,6 +18,7 @@ class Game extends Model
         'team_id',
         'event_id',
         'community_id',
+        'score',
         'user_id',
     ];
 

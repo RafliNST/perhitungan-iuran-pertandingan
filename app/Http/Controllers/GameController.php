@@ -30,13 +30,17 @@ class GameController extends Controller
 
         Gate::authorize('manageDetails', $event);
 
-        // Otomatis samakan community_id dengan milik event jika tidak dikirim
-        $data['community_id'] = $data['community_id'] ?? $event->community_id;
+        $game = Game::firstOrCreate([
+            'team_id'      => $data['team_id'],
+            'event_id'     => $data['event_id'],
+            'community_id' => $data['community_id'] ?? $event->community_id,
+            'user_id'      => $data['user_id'],
+            'score'        => $data['score'] ?? 0,
+        ]);
 
-        $game = Game::create($data);
         $game->load('user');
 
-        return (new GameResource($game));
+        return new GameResource($game);
     }
 
     // Menghapus pemain dari game menggunakan ID tunggal (Hanya Host)

@@ -19,10 +19,19 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $user = User::create([
+            'name' => 'orang keren',
+            'email' => 'belok@example.com',
+            'password' => 'huhu1234',
+        ]);
+
         // 1. Buat data utama & simpan ke variabel agar bisa di-recycle
-        $users = User::factory()->count(30)->create();
-        $communities = Community::factory()->count(20)->recycle($users)->create();
+        $users = User::factory()->count(20)->create();
+        $users[] = $user;
+
+        $communities = Community::factory()->count(30)->recycle($users)->create();
         $events = Event::factory()->count(25)->recycle([$users, $communities])->create();
+
 
         $items = Item::factory()->count(50)->recycle($events)->create();
         $itemExpenses = ItemExpense::factory()->count(100)->recycle([$users, $items, $events])->create();
