@@ -341,70 +341,70 @@ $presentPlayers = $presentPlayers->unique('id')->values();
         </div>
 
         <!-- TAB PANE TIM A -->
-<div id="match-pane-a" class="space-y-4">
-  <div class="flex items-end gap-2.5">
-    <div class="flex-1 min-w-0">
-      <label class="block text-xs text-white/80 mb-1.5 truncate">Tambah Anggota Tim A (Peserta Hadir)</label>
-      <div class="flex items-center gap-2">
-        <select id="select-player-a"
-          class="flex-1 min-w-0 h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs sm:text-sm font-semibold focus:outline-none">
-        </select>
-        <button type="button" id="btn-add-player-a" onclick="addPlayerToTeam('a')"
-          class="h-10 px-3.5 rounded-lg bg-[#C4F135] hover:brightness-95 disabled:opacity-40 disabled:cursor-not-allowed text-[#162536] text-xs sm:text-sm font-bold shrink-0 transition cursor-pointer">
-          + Tambah
-        </button>
-      </div>
-    </div>
+        <div id="match-pane-a" class="space-y-4">
+          <div class="flex items-end gap-2.5">
+            <div class="flex-1 min-w-0">
+              <label class="block text-xs text-white/80 mb-1.5 truncate">Tambah Anggota Tim A (Peserta Hadir)</label>
+              <div class="flex items-center gap-2">
+                <select id="select-player-a"
+                  class="flex-1 min-w-0 h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs sm:text-sm font-semibold focus:outline-none">
+                </select>
+                <button type="button" id="btn-add-player-a" onclick="addPlayerToTeam('a')"
+                  class="h-10 px-3.5 rounded-lg bg-[#C4F135] hover:brightness-95 disabled:opacity-40 disabled:cursor-not-allowed text-[#162536] text-xs sm:text-sm font-bold shrink-0 transition cursor-pointer">
+                  + Tambah
+                </button>
+              </div>
+            </div>
 
-    <div class="w-20 sm:w-24 shrink-0">
-      <label class="block text-xs text-white/80 mb-1.5 text-center">Skor Tim A</label>
-      <input type="number" name="score_a" id="score-team-a" value="0" min="0" required
-        class="w-full h-10 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold text-center focus:outline-none" />
-    </div>
-  </div>
+            <div class="w-20 sm:w-24 shrink-0">
+              <label class="block text-xs text-white/80 mb-1.5 text-center">Skor Tim A</label>
+              <input type="number" name="score_a" id="score-team-a" value="0" min="0" required
+                class="w-full h-10 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold text-center focus:outline-none" />
+            </div>
+          </div>
 
-  <!-- Daftar Anggota Terpilih di Tim A -->
-  <div class="space-y-2">
-    <p class="text-[11px] font-semibold text-white/70">Anggota Tim A:</p>
-    <div id="list-team-a"
-      class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-[#192838] border border-white/10">
-      <span class="text-xs text-white/45 italic">Belum ada anggota di Tim A.</span>
-    </div>
-  </div>
-</div>
+          <!-- Daftar Anggota Terpilih di Tim A -->
+          <div class="space-y-2">
+            <p class="text-[11px] font-semibold text-white/70">Anggota Tim A:</p>
+            <div id="list-team-a"
+              class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-[#192838] border border-white/10">
+              <span class="text-xs text-white/45 italic">Belum ada anggota di Tim A.</span>
+            </div>
+          </div>
+        </div>
 
-<!-- TAB PANE TIM B -->
-<div id="match-pane-b" class="hidden space-y-4">
-  <div class="flex items-end gap-2.5">
-    <div class="flex-1 min-w-0">
-      <label class="block text-xs text-white/80 mb-1.5 truncate">Tambah Anggota Tim B (Peserta Hadir)</label>
-      <div class="flex items-center gap-2">
-        <select id="select-player-b"
-          class="flex-1 min-w-0 h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs sm:text-sm font-semibold focus:outline-none">
-        </select>
-        <button type="button" id="btn-add-player-b" onclick="addPlayerToTeam('b')"
-          class="h-10 px-3.5 rounded-lg bg-[#C4F135] hover:brightness-95 disabled:opacity-40 disabled:cursor-not-allowed text-[#162536] text-xs sm:text-sm font-bold shrink-0 transition cursor-pointer">
-          + Tambah
-        </button>
-      </div>
-    </div>
+        <!-- TAB PANE TIM B -->
+        <div id="match-pane-b" class="hidden space-y-4">
+          <div class="flex items-end gap-2.5">
+            <div class="flex-1 min-w-0">
+              <label class="block text-xs text-white/80 mb-1.5 truncate">Tambah Anggota Tim B (Peserta Hadir)</label>
+              <div class="flex items-center gap-2">
+                <select id="select-player-b"
+                  class="flex-1 min-w-0 h-10 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs sm:text-sm font-semibold focus:outline-none">
+                </select>
+                <button type="button" id="btn-add-player-b" onclick="addPlayerToTeam('b')"
+                  class="h-10 px-3.5 rounded-lg bg-[#C4F135] hover:brightness-95 disabled:opacity-40 disabled:cursor-not-allowed text-[#162536] text-xs sm:text-sm font-bold shrink-0 transition cursor-pointer">
+                  + Tambah
+                </button>
+              </div>
+            </div>
 
-    <div class="w-20 sm:w-24 shrink-0">
-      <label class="block text-xs text-white/80 mb-1.5 text-center">Skor Tim B</label>
-      <input type="number" name="score_b" id="score-team-b" value="0" min="0" required
-        class="w-full h-10 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold text-center focus:outline-none" />
-    </div>
-  </div>
+            <div class="w-20 sm:w-24 shrink-0">
+              <label class="block text-xs text-white/80 mb-1.5 text-center">Skor Tim B</label>
+              <input type="number" name="score_b" id="score-team-b" value="0" min="0" required
+                class="w-full h-10 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold text-center focus:outline-none" />
+            </div>
+          </div>
 
-  <!-- Daftar Anggota Terpilih di Tim B -->
-  <div class="space-y-2">
-    <p class="text-[11px] font-semibold text-white/70">Anggota Tim B:</p>
-    <div id="list-team-b"
-      class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-[#192838] border border-white/10">
-      <span class="text-xs text-white/45 italic">Belum ada anggota di Tim B.</span>
-    </div>
-  </div>
-</div>
+          <!-- Daftar Anggota Terpilih di Tim B -->
+          <div class="space-y-2">
+            <p class="text-[11px] font-semibold text-white/70">Anggota Tim B:</p>
+            <div id="list-team-b"
+              class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-[#192838] border border-white/10">
+              <span class="text-xs text-white/45 italic">Belum ada anggota di Tim B.</span>
+            </div>
+          </div>
+        </div>
 
         <button type="submit" id="btn-submit-match"
           class="w-full py-2.5 px-4 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm transition cursor-pointer">
@@ -414,282 +414,284 @@ $presentPlayers = $presentPlayers->unique('id')->values();
       @endif
     </section>
 
-      <!-- Wadah Daftar Pertandingan (untuk append langsung tanpa reload) -->
-      <div id="matches-list" class="space-y-3 mt-4">
-        {{-- Daftar pertandingan yang sudah ada --}}
+    <!-- Wadah Daftar Pertandingan (untuk append langsung tanpa reload) -->
+    <div id="matches-list" class="space-y-3 mt-4">
+      {{-- Daftar pertandingan yang sudah ada --}}
+    </div>
+
+    <!-- ==================== PANEL 4: ABSENSI ==================== -->
+    <section id="panel-absensi"
+      class="tab-panel {{ $activeTab === 'absensi' ? '' : 'hidden' }} pt-6 text-center space-y-5">
+      @php
+      $myParticipant = $event->participants->firstWhere('user_id', auth()->id());
+      $isAlreadyPresent = $isHost || $checkIsPresent($myParticipant);
+      @endphp
+
+      <!-- Kotak QR Code Dinamis -->
+      <div
+        class="w-56 h-56 mx-auto bg-white rounded-2xl p-3.5 border-4 border-[#C4F135] shadow-lg flex items-center justify-center">
+        <div id="event-qrcode" class="w-full h-full flex items-center justify-center"></div>
       </div>
 
-      <!-- ==================== PANEL 4: ABSENSI ==================== -->
-      <section id="panel-absensi" class="tab-panel {{ $activeTab === 'absensi' ? '' : 'hidden' }} pt-6 text-center space-y-5">
+      <div class="space-y-1">
+        <p class="text-white text-sm font-bold">
+          Scan QR di atas untuk konfirmasi kehadiran
+        </p>
+        <p class="text-xs text-white/65">
+          Peserta yang belum terdaftar akan otomatis ditambahkan ke acara dan ditandai hadir.
+        </p>
+      </div>
+
+      <!-- Banner Hasil Scan / Status Kehadiran User Saat Ini -->
+      <div id="attendance-feedback"
+        class="max-w-sm mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-semibold {{ $isAlreadyPresent ? 'bg-[#C4F135]/15 border border-[#C4F135]/50 text-[#C4F135]' : 'hidden' }}">
+        @if ($isHost)
+        Anda adalah Host acara ini (Otomatis Hadir).
+        @elseif ($isAlreadyPresent)
+        Anda sudah tercatat hadir pada {{ $myParticipant?->attended_at?->format('H:i') ?? 'acara ini' }} WIB.
+        @endif
+      </div>
+
+      <!-- Tombol Buka Kamera Scanner di Dalam Web (Untuk Peserta) -->
+      @if (! $isHost && ! $isCompleted)
+      <div class="max-w-sm mx-auto space-y-3 pt-2">
+        <button type="button" id="toggle-qr-scanner-btn" onclick="toggleQrScanner()"
+          class="w-full py-3 px-5 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm shadow-md transition cursor-pointer">
+          Buka Kamera Scan QR
+        </button>
+
+        <!-- Wadah Kamera Scanner -->
+        <div id="qr-reader-wrapper" class="hidden p-3 rounded-2xl bg-[#162536] border border-white/15 space-y-2">
+          <div id="qr-reader" class="w-full overflow-hidden rounded-xl"></div>
+          <p class="text-[11px] text-white/65">Arahkan kamera ke QR Code yang ditampilkan Host.</p>
+        </div>
+      </div>
+      @endif
+    </section>
+
+    <!-- ==================== PANEL 5: BIAYA (DRAFT CONTAINER + SIMPAN KE POST /api/items) ==================== -->
+    <section id="panel-biaya" class="tab-panel {{ $activeTab === 'biaya' ? '' : 'hidden' }} pt-6 space-y-6">
+
+      @if ($isHost && ! $isCompleted)
+      <!-- Form Tambah Item ke Draft Container (Belum Mengirim Request) -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-white/15 space-y-4">
+        <h2 class="text-base font-bold text-[#C4F135]">+ Tambah Item Biaya</h2>
+
+        <form id="draft-item-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-white/80 mb-1">Nama Item</label>
+              <input type="text" id="item-name-input" placeholder="Contoh: Sewa Lapangan / Shuttlecock" required
+                class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-white/80 mb-1">Harga Satuan (Rp)</label>
+              <input type="number" id="item-price-input" min="1" placeholder="50000" required
+                class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-white/80 mb-1">Tipe Pembagian (`distribution_type`)</label>
+              <select id="item-distribution-input"
+                class="w-full h-11 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none">
+                @foreach (\App\Enum\ItemDistributionType::cases() as $distType)
+                <option value="{{ $distType->value }}">
+                  {{ $distType === \App\Enum\ItemDistributionType::GLOBAL ? 'Global (Bagi Rata Semua Peserta)' :
+                  'Non-Global / Per Pemakaian (' . $distType->value . ')' }}
+                </option>
+                @endforeach
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs text-white/80 mb-1">Qty Awal (Untuk Global)</label>
+              <input type="number" id="item-qty-input" value="1" min="1"
+                class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-[#C4F135]/60 text-[#C4F135] font-bold text-sm transition cursor-pointer">
+            + Tambahkan ke Daftar Draft
+          </button>
+        </form>
+
+        <!-- Container Item Sementara (Belum Dikirim ke Server) -->
+        <div id="pending-items-wrapper" class="hidden pt-4 border-t border-white/15 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300 uppercase tracking-wide">
+              Item Draft Belum Disimpan (<span id="pending-items-count">0</span>)
+            </span>
+          </div>
+
+          <div id="pending-items-container" class="space-y-2.5"></div>
+
+          <button type="button" id="save-pending-items-btn"
+            class="w-full py-3 px-4 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm shadow-md transition cursor-pointer">
+            Simpan Semua Item
+          </button>
+        </div>
+      </div>
+      @endif
+
+      <!-- Daftar Item Tersimpan & Rincian Pemakaian (ItemExpense) -->
+      <div class="space-y-3">
+        <h3 class="text-white text-sm sm:text-base font-bold">Daftar Item & Pemakaian Peserta</h3>
+        @forelse ($items as $item)
         @php
-          $myParticipant = $event->participants->firstWhere('user_id', auth()->id());
-          $isAlreadyPresent = $isHost || $checkIsPresent($myParticipant);
+        $isGlobalItem = $item->distribution_type === \App\Enum\ItemDistributionType::GLOBAL;
+        $unitPrice = (int) ($item->price ?? $item->amount ?? 0);
         @endphp
 
-        <!-- Kotak QR Code Dinamis -->
-        <div class="w-56 h-56 mx-auto bg-white rounded-2xl p-3.5 border-4 border-[#C4F135] shadow-lg flex items-center justify-center">
-          <div id="event-qrcode" class="w-full h-full flex items-center justify-center"></div>
-        </div>
-
-        <div class="space-y-1">
-          <p class="text-white text-sm font-bold">
-            Scan QR di atas untuk konfirmasi kehadiran
-          </p>
-          <p class="text-xs text-white/65">
-            Peserta yang belum terdaftar akan otomatis ditambahkan ke acara dan ditandai hadir.
-          </p>
-        </div>
-
-        <!-- Banner Hasil Scan / Status Kehadiran User Saat Ini -->
-        <div id="attendance-feedback"
-          class="max-w-sm mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-semibold {{ $isAlreadyPresent ? 'bg-[#C4F135]/15 border border-[#C4F135]/50 text-[#C4F135]' : 'hidden' }}">
-          @if ($isHost)
-            Anda adalah Host acara ini (Otomatis Hadir).
-          @elseif ($isAlreadyPresent)
-            Anda sudah tercatat hadir pada {{ $myParticipant?->attended_at?->format('H:i') ?? 'acara ini' }} WIB.
-          @endif
-        </div>
-
-        <!-- Tombol Buka Kamera Scanner di Dalam Web (Untuk Peserta) -->
-        @if (! $isHost && ! $isCompleted)
-          <div class="max-w-sm mx-auto space-y-3 pt-2">
-            <button type="button" id="toggle-qr-scanner-btn" onclick="toggleQrScanner()"
-              class="w-full py-3 px-5 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm shadow-md transition cursor-pointer">
-              Buka Kamera Scan QR
-            </button>
-
-            <!-- Wadah Kamera Scanner -->
-            <div id="qr-reader-wrapper" class="hidden p-3 rounded-2xl bg-[#162536] border border-white/15 space-y-2">
-              <div id="qr-reader" class="w-full overflow-hidden rounded-xl"></div>
-              <p class="text-[11px] text-white/65">Arahkan kamera ke QR Code yang ditampilkan Host.</p>
-            </div>
-          </div>
-        @endif
-      </section>
-
-      <!-- ==================== PANEL 5: BIAYA (DRAFT CONTAINER + SIMPAN KE POST /api/items) ==================== -->
-      <section id="panel-biaya" class="tab-panel {{ $activeTab === 'biaya' ? '' : 'hidden' }} pt-6 space-y-6">
-
-        @if ($isHost && ! $isCompleted)
-        <!-- Form Tambah Item ke Draft Container (Belum Mengirim Request) -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-white/15 space-y-4">
-          <h2 class="text-base font-bold text-[#C4F135]">+ Tambah Item Biaya</h2>
-
-          <form id="draft-item-form" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-white/80 mb-1">Nama Item</label>
-                <input type="text" id="item-name-input" placeholder="Contoh: Sewa Lapangan / Shuttlecock" required
-                  class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-medium focus:outline-none" />
+        <div class="p-4 rounded-2xl bg-[#192838] border border-white/10 space-y-3 text-white">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <p class="font-bold text-sm sm:text-base">{{ $item->name }}</p>
+                <span
+                  class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $isGlobalItem ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-[#F46A25]/25 text-[#F46A25]' }}">
+                  {{ $isGlobalItem ? 'Global' : 'Per Pemakaian' }}
+                </span>
               </div>
-
-              <div>
-                <label class="block text-xs text-white/80 mb-1">Harga Satuan (Rp)</label>
-                <input type="number" id="item-price-input" min="1" placeholder="50000" required
-                  class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-white/80 mb-1">Tipe Pembagian (`distribution_type`)</label>
-                <select id="item-distribution-input"
-                  class="w-full h-11 px-3 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none">
-                  @foreach (\App\Enum\ItemDistributionType::cases() as $distType)
-                  <option value="{{ $distType->value }}">
-                    {{ $distType === \App\Enum\ItemDistributionType::GLOBAL ? 'Global (Bagi Rata Semua Peserta)' :
-                    'Non-Global / Per Pemakaian (' . $distType->value . ')' }}
-                  </option>
-                  @endforeach
-                </select>
-              </div>
-
-              <div>
-                <label class="block text-xs text-white/80 mb-1">Qty Awal (Untuk Global)</label>
-                <input type="number" id="item-qty-input" value="1" min="1"
-                  class="w-full h-11 px-3.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-sm font-bold focus:outline-none" />
-              </div>
-            </div>
-
-            <button type="submit"
-              class="w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-[#C4F135]/60 text-[#C4F135] font-bold text-sm transition cursor-pointer">
-              + Tambahkan ke Daftar Draft
-            </button>
-          </form>
-
-          <!-- Container Item Sementara (Belum Dikirim ke Server) -->
-          <div id="pending-items-wrapper" class="hidden pt-4 border-t border-white/15 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amber-300 uppercase tracking-wide">
-                Item Draft Belum Disimpan (<span id="pending-items-count">0</span>)
-              </span>
-            </div>
-
-            <div id="pending-items-container" class="space-y-2.5"></div>
-
-            <button type="button" id="save-pending-items-btn"
-              class="w-full py-3 px-4 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm shadow-md transition cursor-pointer">
-              Simpan Semua Item
-            </button>
-          </div>
-        </div>
-        @endif
-
-        <!-- Daftar Item Tersimpan & Rincian Pemakaian (ItemExpense) -->
-        <div class="space-y-3">
-          <h3 class="text-white text-sm sm:text-base font-bold">Daftar Item & Pemakaian Peserta</h3>
-          @forelse ($items as $item)
-          @php
-          $isGlobalItem = $item->distribution_type === \App\Enum\ItemDistributionType::GLOBAL;
-          $unitPrice = (int) ($item->price ?? $item->amount ?? 0);
-          @endphp
-
-          <div class="p-4 rounded-2xl bg-[#192838] border border-white/10 space-y-3 text-white">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <p class="font-bold text-sm sm:text-base">{{ $item->name }}</p>
-                  <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $isGlobalItem ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-[#F46A25]/25 text-[#F46A25]' }}">
-                    {{ $isGlobalItem ? 'Global' : 'Per Pemakaian' }}
-                  </span>
-                </div>
-                <p class="text-xs text-white/75 mt-0.5">
-                  Harga: Rp{{ number_format($unitPrice, 0, ',', '.') }}
-                  @if ($isGlobalItem && isset($item->qty))
-                  × {{ $item->qty }} = <strong>Rp{{ number_format($unitPrice * $item->qty, 0, ',', '.') }}</strong>
-                  @endif
-                </p>
-              </div>
-
-              @if ($isHost && ! $isCompleted)
-              <button type="button" onclick="deleteApiItem({{ $item->id }})"
-                class="text-xs text-red-400 hover:text-red-300 font-bold px-2 py-1 cursor-pointer">
-                Hapus Item
-              </button>
-              @endif
-            </div>
-
-            @if (! $isGlobalItem)
-            <div class="pt-2.5 border-t border-white/10 space-y-2">
-              <p class="text-[11px] text-white/65 font-semibold">Pemakaian Peserta (`item_expenses`):</p>
-
-              @forelse ($item->expenses as $exp)
-              <div class="flex items-center justify-between gap-2 bg-[#22364A] px-3 py-2 rounded-xl text-xs">
-                <span>{{ $exp->user?->name ?? 'Peserta' }} — <strong>{{ $exp->qty }}x</strong> (Rp{{
-                  number_format($unitPrice * $exp->qty, 0, ',', '.') }})</span>
-
-                @if ($isHost && ! $isCompleted)
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="deleteApiExpense({{ $exp->id }})"
-                    class="text-red-400 hover:text-red-300 font-bold cursor-pointer">Hapus</button>
-                </div>
+              <p class="text-xs text-white/75 mt-0.5">
+                Harga: Rp{{ number_format($unitPrice, 0, ',', '.') }}
+                @if ($isGlobalItem && isset($item->qty))
+                × {{ $item->qty }} = <strong>Rp{{ number_format($unitPrice * $item->qty, 0, ',', '.') }}</strong>
                 @endif
-              </div>
-              @empty
-              <p class="text-xs text-white/50 italic">Belum ada peserta yang memakai item ini.</p>
-              @endforelse
+              </p>
+            </div>
+
+            @if ($isHost && ! $isCompleted)
+            <button type="button" onclick="deleteApiItem({{ $item->id }})"
+              class="text-xs text-red-400 hover:text-red-300 font-bold px-2 py-1 cursor-pointer">
+              Hapus Item
+            </button>
+            @endif
+          </div>
+
+          @if (! $isGlobalItem)
+          <div class="pt-2.5 border-t border-white/10 space-y-2">
+            <p class="text-[11px] text-white/65 font-semibold">Pemakaian Peserta (`item_expenses`):</p>
+
+            @forelse ($item->expenses as $exp)
+            <div class="flex items-center justify-between gap-2 bg-[#22364A] px-3 py-2 rounded-xl text-xs">
+              <span>{{ $exp->user?->name ?? 'Peserta' }} — <strong>{{ $exp->qty }}x</strong> (Rp{{
+                number_format($unitPrice * $exp->qty, 0, ',', '.') }})</span>
 
               @if ($isHost && ! $isCompleted)
-              <div class="pt-1 flex items-center gap-2">
-                <select id="expense-user-{{ $item->id }}"
-                  class="flex-1 h-9 px-2.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs font-semibold focus:outline-none">
-                  @foreach ($allPlayers as $player)
-                  <option value="{{ $player->id }}">{{ $player->name }}</option>
-                  @endforeach
-                </select>
-                <input type="number" id="expense-qty-{{ $item->id }}" value="1" min="1"
-                  class="w-16 h-9 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-center text-xs font-bold focus:outline-none" />
-                <button type="button" onclick="storeApiExpense({{ $item->id }})"
-                  class="h-9 px-3 rounded-lg bg-[#F46A25] text-white text-xs font-bold cursor-pointer shrink-0">
-                  + Catat
-                </button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="deleteApiExpense({{ $exp->id }})"
+                  class="text-red-400 hover:text-red-300 font-bold cursor-pointer">Hapus</button>
               </div>
               @endif
+            </div>
+            @empty
+            <p class="text-xs text-white/50 italic">Belum ada peserta yang memakai item ini.</p>
+            @endforelse
+
+            @if ($isHost && ! $isCompleted)
+            <div class="pt-1 flex items-center gap-2">
+              <select id="expense-user-{{ $item->id }}"
+                class="flex-1 h-9 px-2.5 rounded-lg bg-[#D6D6D3] text-[#162536] text-xs font-semibold focus:outline-none">
+                @foreach ($allPlayers as $player)
+                <option value="{{ $player->id }}">{{ $player->name }}</option>
+                @endforeach
+              </select>
+              <input type="number" id="expense-qty-{{ $item->id }}" value="1" min="1"
+                class="w-16 h-9 px-2 rounded-lg bg-[#D6D6D3] text-[#162536] text-center text-xs font-bold focus:outline-none" />
+              <button type="button" onclick="storeApiExpense({{ $item->id }})"
+                class="h-9 px-3 rounded-lg bg-[#F46A25] text-white text-xs font-bold cursor-pointer shrink-0">
+                + Catat
+              </button>
             </div>
             @endif
           </div>
-          @empty
-          <p class="text-xs sm:text-sm text-white/60 py-4 text-center bg-[#192838]/60 rounded-xl">
-            Belum ada item biaya yang ditambahkan.
-          </p>
-          @endforelse
-        </div>
-
-        <!-- Ringkasan Pembagian Akhir -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-[#C4F135]/40 space-y-4 text-white">
-          <div class="space-y-1.5 text-xs sm:text-sm">
-            <div class="flex justify-between">
-              <span class="text-white/75">Total Item Global:</span>
-              <span class="font-bold">Rp{{ number_format($breakdown['total_global'], 0, ',', '.') }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-white/75">Total Item Pemakaian Peserta:</span>
-              <span class="font-bold">Rp{{ number_format($breakdown['total_personal'], 0, ',', '.') }}</span>
-            </div>
-            <div class="flex justify-between pt-2 border-t border-white/15 text-base font-bold text-[#C4F135]">
-              <span>Total Keseluruhan:</span>
-              <span>Rp{{ number_format($breakdown['grand_total'], 0, ',', '.') }}</span>
-            </div>
-          </div>
-
-          <div class="pt-2 border-t border-white/15 space-y-2.5">
-            <p class="text-xs font-bold text-white/90 uppercase tracking-wide">Rincian Tagihan Per Orang:</p>
-
-            @foreach ($breakdown['per_player'] as $row)
-            <div class="p-3 rounded-xl bg-[#22364A] flex items-center justify-between gap-3 text-xs sm:text-sm"
-              data-player-row>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <p class="font-bold truncate">{{ $row['user']->name }} {{ $row['is_host'] ? '(Host)' : '' }}</p>
-
-                  @if ($row['total'] > 0 && ! $row['is_host'])
-                  <span data-payment-badge
-                    class="px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 {{ $row['is_paid'] ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-amber-400/20 text-amber-300' }}">
-                    {{ $row['is_paid'] ? 'Lunas' : 'Belum Bayar' }}
-                  </span>
-                  @endif
-                </div>
-
-                <p class="text-[11px] text-white/65 mt-0.5">
-                  Global: Rp{{ number_format($row['global_share'], 0, ',', '.') }} •
-                  Item Pribadi: Rp{{ number_format($row['item_share'], 0, ',', '.') }}
-                </p>
-              </div>
-
-              <div class="flex items-center gap-2.5 shrink-0">
-                <span class="font-extrabold text-[#C4F135]">
-                  Rp{{ number_format($row['total'], 0, ',', '.') }}
-                </span>
-
-                @if ($isHost && $row['total'] > 0 && ! $row['is_host'])
-                <button type="button"
-                  onclick="toggleWebPaymentStatus(this, '{{ route('events.users.pay', [$event->slug, $row['user']->id]) }}', {{ (int) $row['total'] }})"
-                  class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer {{ $row['is_paid'] ? 'bg-white/10 text-white/75 hover:bg-white/20' : 'bg-[#C4F135] text-[#162536] hover:brightness-95' }}">
-                  {{ $row['is_paid'] ? 'Batal Lunas' : 'Tandai Lunas' }}
-                </button>
-                @endif
-              </div>
-            </div>
-            @endforeach
-          </div>
-
-          @if ($isHost && ! $isCompleted)
-          <form method="POST" action="{{ route('events.calculate', $event->slug) }}" class="pt-2 space-y-3">
-            @csrf
-            <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer select-none">
-              <input type="checkbox" name="include_host" value="1" checked class="w-4 h-4 rounded accent-[#C4F135]" />
-              <span>Sertakan Host dalam pembagian biaya Global</span>
-            </label>
-
-            <button type="submit"
-              class="w-full py-3.5 px-5 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
-              Terapkan Tagihan ke Daftar Iuran
-            </button>
-          </form>
           @endif
         </div>
-      </section>
+        @empty
+        <p class="text-xs sm:text-sm text-white/60 py-4 text-center bg-[#192838]/60 rounded-xl">
+          Belum ada item biaya yang ditambahkan.
+        </p>
+        @endforelse
+      </div>
+
+      <!-- Ringkasan Pembagian Akhir -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-[#162536] border border-[#C4F135]/40 space-y-4 text-white">
+        <div class="space-y-1.5 text-xs sm:text-sm">
+          <div class="flex justify-between">
+            <span class="text-white/75">Total Item Global:</span>
+            <span class="font-bold">Rp{{ number_format($breakdown['total_global'], 0, ',', '.') }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-white/75">Total Item Pemakaian Peserta:</span>
+            <span class="font-bold">Rp{{ number_format($breakdown['total_personal'], 0, ',', '.') }}</span>
+          </div>
+          <div class="flex justify-between pt-2 border-t border-white/15 text-base font-bold text-[#C4F135]">
+            <span>Total Keseluruhan:</span>
+            <span>Rp{{ number_format($breakdown['grand_total'], 0, ',', '.') }}</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-white/15 space-y-2.5">
+          <p class="text-xs font-bold text-white/90 uppercase tracking-wide">Rincian Tagihan Per Orang:</p>
+
+          @foreach ($breakdown['per_player'] as $row)
+          <div class="p-3 rounded-xl bg-[#22364A] flex items-center justify-between gap-3 text-xs sm:text-sm"
+            data-player-row>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="font-bold truncate">{{ $row['user']->name }} {{ $row['is_host'] ? '(Host)' : '' }}</p>
+
+                @if ($row['total'] > 0 && ! $row['is_host'])
+                <span data-payment-badge
+                  class="px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 {{ $row['is_paid'] ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-amber-400/20 text-amber-300' }}">
+                  {{ $row['is_paid'] ? 'Lunas' : 'Belum Bayar' }}
+                </span>
+                @endif
+              </div>
+
+              <p class="text-[11px] text-white/65 mt-0.5">
+                Global: Rp{{ number_format($row['global_share'], 0, ',', '.') }} •
+                Item Pribadi: Rp{{ number_format($row['item_share'], 0, ',', '.') }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="font-extrabold text-[#C4F135]">
+                Rp{{ number_format($row['total'], 0, ',', '.') }}
+              </span>
+
+              @if ($isHost && $row['total'] > 0 && ! $row['is_host'])
+              <button type="button"
+                onclick="toggleWebPaymentStatus(this, '{{ route('events.users.pay', [$event->slug, $row['user']->id]) }}', {{ (int) $row['total'] }})"
+                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer {{ $row['is_paid'] ? 'bg-white/10 text-white/75 hover:bg-white/20' : 'bg-[#C4F135] text-[#162536] hover:brightness-95' }}">
+                {{ $row['is_paid'] ? 'Batal Lunas' : 'Tandai Lunas' }}
+              </button>
+              @endif
+            </div>
+          </div>
+          @endforeach
+        </div>
+
+        @if ($isHost && ! $isCompleted)
+        <form method="POST" action="{{ route('events.calculate', $event->slug) }}" class="pt-2 space-y-3">
+          @csrf
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer select-none">
+            <input type="checkbox" name="include_host" value="1" checked class="w-4 h-4 rounded accent-[#C4F135]" />
+            <span>Sertakan Host dalam pembagian biaya Global</span>
+          </label>
+
+          <button type="submit"
+            class="w-full py-3.5 px-5 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
+            Terapkan Tagihan ke Daftar Iuran
+          </button>
+        </form>
+        @endif
+      </div>
+    </section>
 
   </div>
 </main>
@@ -725,7 +727,8 @@ $presentPlayers = $presentPlayers->unique('id')->values();
 @endsection
 
 @push('scripts')
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
   const API_TOKEN = @json(session('api_token') ?? auth()->user()?->createToken('web-session')->plainTextToken);
     const EVENT_ID = {{ (int) $event->id }};
@@ -1236,5 +1239,117 @@ function appendMatchCardToDom(match) {
       completeModal.classList.add('hidden');
       completeModal.classList.remove('flex');
     });
+
+
+    // ==================== 5. SISTEM ABSENSI QR ====================
+  const CHECKIN_QR_URL = {{ Js::from(route('events.show', [$event->slug, 'tab' => 'absensi', 'checkin' => 1])) }};
+  let html5QrScanner = null;
+  let isScannerRunning = false;
+
+  // 1. Render QR Code acara ke kotak #event-qrcode
+  document.addEventListener('DOMContentLoaded', () => {
+    const qrContainer = document.getElementById('event-qrcode');
+    if (qrContainer && typeof QRCode !== 'undefined') {
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: CHECKIN_QR_URL,
+        width: 196,
+        height: 196,
+        colorDark: '#162536',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+    }
+
+    // 2. Jika halaman dibuka hasil scan kamera HP (?checkin=1), otomatis kirim absensi
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('checkin') === '1') {
+      submitAttendanceViaApi(EVENT_ID);
+      // Bersihkan parameter checkin dari URL agar tidak ter-trigger ulang saat refresh manual
+      urlParams.delete('checkin');
+      const cleanUrl = `${window.location.pathname}?${urlParams.toString()}`;
+      window.history.replaceState({}, '', cleanUrl);
+    }
+  });
+
+  // 3. Fungsi kirim request POST /api/participants/attend
+  async function submitAttendanceViaApi(targetEventId) {
+    const feedbackEl = document.getElementById('attendance-feedback');
+    if (feedbackEl) {
+      feedbackEl.className = 'max-w-sm mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 text-white';
+      feedbackEl.textContent = 'Memproses kehadiran...';
+      feedbackEl.classList.remove('hidden');
+    }
+
+    try {
+      const res = await apiRequest('/api/participants/attend', 'POST', {
+        event_id: Number(targetEventId),
+      });
+
+      if (feedbackEl) {
+        feedbackEl.className = 'max-w-sm mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#C4F135]/15 border border-[#C4F135]/50 text-[#C4F135]';
+        feedbackEl.textContent = res?.message || 'Kehadiran berhasil dikonfirmasi!';
+      }
+
+      // Reload ke tab absensi setelah 1 detik agar daftar hadir di Tab Anggota & Pertandingan ikut terbarui
+      setTimeout(() => {
+        window.location.href = "{{ route('events.show', [$event->slug, 'tab' => 'absensi']) }}";
+      }, 1000);
+    } catch (err) {
+      if (feedbackEl) {
+        feedbackEl.className = 'max-w-sm mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-red-500/20 border border-red-400/50 text-red-300';
+        feedbackEl.textContent = err.message || 'Gagal mencatat kehadiran.';
+      }
+    }
+  }
+
+  // 4. Buka / Tutup Kamera Scanner di dalam browser
+  async function toggleQrScanner() {
+    const wrapper = document.getElementById('qr-reader-wrapper');
+    const btn = document.getElementById('toggle-qr-scanner-btn');
+    if (!wrapper || !btn) return;
+
+    if (isScannerRunning && html5QrScanner) {
+      await html5QrScanner.stop().catch(() => {});
+      isScannerRunning = false;
+      wrapper.classList.add('hidden');
+      btn.textContent = 'Buka Kamera Scan QR';
+      return;
+    }
+
+    wrapper.classList.remove('hidden');
+    btn.textContent = 'Tutup Kamera';
+
+    html5QrScanner = new Html5Qrcode('qr-reader');
+    try {
+      await html5QrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 200, height: 200 } },
+        async (decodedText) => {
+          // Hentikan kamera segera setelah QR terbaca
+          await html5QrScanner.stop().catch(() => {});
+          isScannerRunning = false;
+          wrapper.classList.add('hidden');
+          btn.textContent = 'Buka Kamera Scan QR';
+
+          // Pastikan QR berasal dari acara ini (cocokkan URL/slug acara) atau angka ID
+          const currentSlug = @json($event->slug);
+          if (decodedText.includes(currentSlug) || Number(decodedText) === EVENT_ID) {
+            await submitAttendanceViaApi(EVENT_ID);
+          } else if (decodedText.startsWith('http')) {
+            // Jika scan QR milik acara lain di sistem yang sama, arahkan ke link tersebut
+            window.location.href = decodedText;
+          } else {
+            alert('QR Code tidak valid untuk acara ini.');
+          }
+        }
+      );
+      isScannerRunning = true;
+    } catch (camErr) {
+      wrapper.classList.add('hidden');
+      btn.textContent = 'Buka Kamera Scan QR';
+      alert('Tidak dapat mengakses kamera. Pastikan izin kamera aktif atau gunakan kamera bawaan HP Anda.');
+    }
+  }
 </script>
 @endpush

@@ -24,6 +24,7 @@ class StoreEventRequest extends FormRequest
     {
         return [
             'name'         => ['required', 'string', 'max:255'],
+            'banner_url'   => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:5120'], // Optional banner image upload
             'description'  => ['nullable', 'string'],
             'location'     => ['required', 'string', 'max:255'],
             'start_time'   => ['required', 'date', 'after_or_equal:now'],

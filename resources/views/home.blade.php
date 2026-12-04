@@ -274,8 +274,8 @@
       <div class="w-16 sm:w-20"></div>
 
       <!-- Floating Action Button (+) -->
-      <a href="{{ route('communities.create') }}"
-        aria-label="{{ auth()->check() ? 'Buat Komunitas atau Acara Baru' : 'Masuk untuk Membuat Acara' }}"
+      <a href="{{ route('events.create') }}"
+        aria-label="{{ auth()->check() ? 'Buat Acara Baru' : 'Masuk untuk Membuat Acara' }}"
         class="absolute left-1/2 -translate-x-1/2 -top-7 sm:-top-8 w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-full bg-[#C4F135] text-[#22364A] flex items-center justify-center shadow-md hover:brightness-95 active:scale-95 transition cursor-pointer">
         <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round">

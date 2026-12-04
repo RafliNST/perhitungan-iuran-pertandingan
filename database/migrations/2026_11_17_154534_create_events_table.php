@@ -16,6 +16,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();
+            $table->string('banner_url')->nullable();
             $table->text('description')->nullable();
             $table->string('location')->nullable();
             $table->dateTime('start_time');

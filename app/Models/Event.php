@@ -20,6 +20,7 @@ class Event extends Model
     protected $fillable = [
         'name',
         'slug',
+        'banner_url',
         'description',
         'location',
         'start_time',

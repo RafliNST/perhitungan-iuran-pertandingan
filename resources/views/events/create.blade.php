@@ -30,10 +30,37 @@
           </div>
         @endif
 
-        <!-- Form Utama -->
-        <form id="create-event-form" method="POST" action="{{ route('events.store') }}"
+        <!-- Form Utama (Wajib enctype="multipart/form-data") -->
+        <form id="create-event-form" method="POST" action="{{ route('events.store') }}" enctype="multipart/form-data"
           class="px-5 pt-6 pb-8 sm:px-8 sm:pt-8 md:px-12 space-y-6">
           @csrf
+
+          <!-- Upload Foto Cover Acara -->
+          <div>
+            <label for="event-cover" class="block text-white text-base sm:text-lg font-bold mb-2.5">
+              Foto Cover Acara (Opsional)
+            </label>
+
+            <label for="event-cover"
+              class="relative block w-full h-40 sm:h-48 rounded-2xl border-2 border-dashed border-white/40 hover:border-[#C4F135] bg-[#192838] overflow-hidden cursor-pointer transition group">
+              <img id="event-cover-preview" src="" alt="Preview Cover"
+                class="hidden absolute inset-0 w-full h-full object-cover" />
+
+              <div id="event-cover-placeholder"
+                class="h-full flex flex-col items-center justify-center text-center px-4 text-white/75 group-hover:text-[#C4F135] transition">
+                <svg class="w-9 h-9 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+                <span class="text-xs sm:text-sm font-semibold">Klik untuk unggah foto cover</span>
+                <span class="text-[11px] text-white/50 mt-0.5">JPG, PNG, atau WEBP (Maks. 2MB)</span>
+              </div>
+            </label>
+
+            <input id="event-cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+          </div>
 
           <!-- Bagian 1: Pilih Hari & Tanggal -->
           <div>
@@ -58,7 +85,6 @@
 
           <!-- Bagian 2: Waktu, Durasi, Lokasi, dan Komunitas -->
           <div class="pt-1 space-y-5 text-white">
-
             <!-- 1. Waktu -->
             <div class="flex items-center gap-4">
               <svg class="w-6 h-6 shrink-0 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -129,7 +155,6 @@
                 </select>
               </div>
             </div>
-
           </div>
 
           <!-- Bagian 3: Nama & Deskripsi Acara -->
@@ -153,7 +178,7 @@
             </div>
           </div>
 
-          <!-- Tombol LANJUTKAN (Membuka Popup Konfirmasi) -->
+          <!-- Tombol LANJUTKAN -->
           <div class="pt-4">
             <button type="button" id="open-confirm-btn"
               class="w-full py-3.5 sm:py-4 px-6 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-base sm:text-lg tracking-wide uppercase shadow-[0_0_20px_rgba(196,241,53,0.3)] active:scale-[0.99] transition cursor-pointer">
@@ -204,6 +229,19 @@
 
 @push('scripts')
   <script>
+    // Preview foto cover event
+    document.getElementById('event-cover')?.addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      const preview = document.getElementById('event-cover-preview');
+      const placeholder = document.getElementById('event-cover-placeholder');
+
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      }
+    });
+
     const dateInput = document.getElementById('event-date');
     const dayCircles = document.querySelectorAll('.day-circle');
 
@@ -222,7 +260,6 @@
       });
     }
 
-    // Klik lingkaran hari -> pilih tanggal terdekat untuk hari tsb
     dayCircles.forEach((btn) => {
       btn.addEventListener('click', () => {
         const targetDay = parseInt(btn.dataset.dayIndex, 10);
@@ -237,7 +274,6 @@
     dateInput.addEventListener('change', syncDayPillsFromDate);
     syncDayPillsFromDate();
 
-    // Konfirmasi sebelum submit form
     const form = document.getElementById('create-event-form');
     const confirmPopup = document.getElementById('confirm-event-popup');
 

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 
 // Halaman Landing (Bisa diakses Guest & Auth)
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/communities', [CommunityPageController::class, 'index'])->name('communities.index');
+
 
 // Halaman Autentikasi (Khusus Guest)
 Route::middleware('guest')->group(function () {
@@ -19,13 +21,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
 
+
+
 // Halaman & Aksi Terproteksi (Wajib Login)
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
 
     // Komunitas
-    Route::get('/communities', [CommunityPageController::class, 'index'])->name('communities.index');
     Route::get('/communities/create', [CommunityPageController::class, 'create'])->name('communities.create');
     Route::post('/communities', [CommunityPageController::class, 'store'])->name('communities.store');
     Route::post('/communities/{community}/join', [CommunityPageController::class, 'join'])->name('communities.join');

@@ -19,7 +19,7 @@
   </header>
 
   <!-- Konten Utama (Card Biru Gelap) -->
-  <form method="POST" action="{{ route('communities.store') }}"
+  <form method="POST" action="{{ route('communities.store') }}" enctype="multipart/form-data"
     class="flex-1 bg-[#22364A] rounded-t-[28px] sm:rounded-t-[36px] px-5 pt-7 pb-9 sm:px-8 sm:pt-9 sm:pb-11 md:px-12 flex flex-col justify-between">
     @csrf
 
@@ -29,6 +29,30 @@
           {{ $errors->first() }}
         </div>
       @endif
+
+      <!-- Upload Cover Komunitas -->
+      <div class="mb-6">
+        <label for="community-cover-input" class="block text-white/90 text-sm sm:text-base font-bold mb-2">
+          Foto Cover Komunitas (Opsional)
+        </label>
+        <label for="community-cover-input"
+          class="relative block w-full h-36 sm:h-44 rounded-2xl border-2 border-dashed border-white/40 hover:border-[#C4F135] bg-[#192838] overflow-hidden cursor-pointer transition group">
+          <img id="community-cover-preview" src="" alt="Preview Cover Komunitas"
+            class="hidden absolute inset-0 w-full h-full object-cover" />
+          <div id="community-cover-placeholder"
+            class="h-full flex flex-col items-center justify-center text-center px-4 text-white/75 group-hover:text-[#C4F135] transition">
+            <svg class="w-8 h-8 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <span class="text-xs sm:text-sm font-semibold">Pilih foto cover komunitas</span>
+            <span class="text-[11px] text-white/50 mt-0.5">JPG, PNG, atau WEBP (Maks. 2MB)</span>
+          </div>
+        </label>
+        <input id="community-cover-input" name="cover" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+      </div>
 
       <label for="community-name-input" class="block text-white text-lg sm:text-xl font-bold tracking-tight">
         Beri nama Komunitas mu
@@ -108,6 +132,18 @@
   <script>
     const nameInput = document.getElementById('community-name-input');
     const submitBtn = document.getElementById('submit-community-btn');
+
+    document.getElementById('community-cover-input')?.addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      const preview = document.getElementById('community-cover-preview');
+      const placeholder = document.getElementById('community-cover-placeholder');
+
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      }
+    });
 
     function validateForm() {
       const valid = nameInput.value.trim().length > 0;

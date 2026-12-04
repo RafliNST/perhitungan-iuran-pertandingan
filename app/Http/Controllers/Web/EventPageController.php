@@ -150,6 +150,7 @@ class EventPageController extends Controller
             'event_date'      => ['required', 'date'],
             'event_time'      => ['required', 'date_format:H:i'],
             'duration'        => ['required', 'integer', 'min:1', 'max:12'],
+            'banner_url'      => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:5120'],
             'location'        => ['required', 'string', 'max:255'],
             'latitude'        => ['nullable', 'numeric'],
             'longitude'       => ['nullable', 'numeric'],
@@ -173,6 +174,7 @@ class EventPageController extends Controller
             'location'       => $validated['location'],
             'latitude'       => $validated['latitude'] ?? null,
             'longitude'      => $validated['longitude'] ?? null,
+            'banner_url'     => $validated['banner_url'] ?? null,
             'location_image' => $validated['place_photo_url'] ?? null,
             'start_time'     => $startTime,
             'end_time'       => $endTime,
@@ -232,6 +234,7 @@ class EventPageController extends Controller
                 $matchNum = DB::table('matches')->where('event_id', $event->id)->count() + 1;
                 $matchId = DB::table('matches')->insertGetId([
                     'event_id'   => $event->id,
+                    'banner_url' => $validated['banner_url'] ?? null,
                     'team_a'     => $validated['team_a'] ?: 'Match #' . $matchNum . ' (Tim A)',
                     'team_b'     => $validated['team_b'] ?: 'Tim B',
                     'score_a'    => $validated['score_a'] ?? 0,

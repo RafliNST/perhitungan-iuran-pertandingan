@@ -1,74 +1,196 @@
 @extends('layouts.app')
 
-@section('title', 'Komunitas Saya - Manajemen Komunitas Olahraga')
+@section('title', 'Komunitas - Manajemen Komunitas Olahraga')
 
 @section('content')
-  <!-- Header Halaman -->
-  <header class="px-5 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-7 md:px-12 flex items-center gap-4">
-    <a href="{{ route('home') }}" aria-label="Kembali ke Beranda"
-      class="p-1.5 -ml-1.5 text-[#162536] hover:bg-black/5 rounded-full transition cursor-pointer shrink-0">
-      <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-        stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="15 18 9 12 15 6" />
-      </svg>
-    </a>
+  @php
+    $loginUrl = Route::has('login') ? route('login') : url('/login');
+    $registerUrl = Route::has('register') ? route('register') : url('/register');
+  @endphp
 
-    <h1 class="text-[28px] sm:text-4xl font-bold text-[#374B61] leading-tight tracking-tight">
-      Komunitas saya
-    </h1>
+  <!-- Header Halaman -->
+  <header class="px-5 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-7 md:px-12 flex items-start justify-between gap-4">
+    <div class="flex items-center gap-3 sm:gap-4">
+      <a href="{{ route('home') }}" aria-label="Kembali ke Beranda"
+        class="p-1.5 -ml-1.5 text-[#162536] hover:bg-black/5 rounded-full transition cursor-pointer shrink-0">
+        <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </a>
+
+      <div>
+        <h1 class="text-[28px] sm:text-4xl font-bold text-[#374B61] leading-tight tracking-tight">
+          Komunitas
+        </h1>
+        <p class="text-xs sm:text-sm font-semibold text-[#2B4159] mt-0.5">
+          {{ auth()->check() ? 'Kelola dan temukan komunitas olahragamu' : 'Jelajahi komunitas olahraga publik' }}
+        </p>
+      </div>
+    </div>
+
+    @guest
+      <div class="flex items-center gap-2 shrink-0 pt-1">
+        <a href="{{ $loginUrl }}"
+          class="px-3.5 py-2 rounded-xl bg-[#22364A] text-[#C4F135] text-xs sm:text-sm font-bold hover:brightness-110 transition">
+          Masuk
+        </a>
+        <a href="{{ $registerUrl }}"
+          class="hidden sm:inline-block px-3.5 py-2 rounded-xl border border-[#22364A]/25 text-[#162536] text-xs sm:text-sm font-bold hover:bg-black/5 transition">
+          Daftar
+        </a>
+      </div>
+    @endguest
   </header>
 
-  @if ($myCommunities->isEmpty())
-    <!-- KONTEN UTAMA: KOSONG (Dari komunitas.html) -->
-    <main
-      class="flex-1 bg-[#22364A] rounded-t-[28px] sm:rounded-t-[36px] px-6 sm:px-12 flex flex-col items-center justify-center text-center pb-20">
-      <p class="text-white text-[15px] sm:text-lg font-semibold leading-relaxed max-w-[280px] sm:max-w-md">
-        Kamu belum tergabung di komunitas nih.<br />
-        Buat atau temukan komunitas olahragamu!
-      </p>
+  <!-- Konten Utama (Card Biru Gelap) -->
+  <main class="flex-1 bg-[#22364A] rounded-t-[28px] sm:rounded-t-[36px] px-5 pt-6 pb-24 sm:px-8 md:px-12 flex flex-col">
 
-      <div class="mt-6 sm:mt-8 flex flex-col sm:flex-row items-center gap-3 w-full max-w-xs sm:max-w-md justify-center">
-        <button type="button" id="open-discover-btn"
-          class="w-full py-3 sm:py-3.5 px-6 rounded-xl border-2 border-[#C4F135] text-[#C4F135] font-medium text-[15px] sm:text-base hover:bg-[#C4F135]/10 active:scale-[0.98] transition cursor-pointer">
-          + Temukan Komunitas
-        </button>
+    <!-- 2 TOMBOL TAB DI ATAS -->
+    <div role="tablist" aria-label="Kategori Komunitas"
+      class="grid grid-cols-2 gap-1.5 bg-[#192838] p-1.5 rounded-2xl border border-white/10 mb-6">
+      <button type="button" id="tabBtnMyCommunities" role="tab" aria-selected="{{ auth()->check() ? 'true' : 'false' }}"
+        onclick="switchCommunityTab('my')"
+        class="py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer {{ auth()->check() ? 'bg-[#C4F135] text-[#22364A] font-bold shadow-xs' : 'text-slate-300 hover:text-white font-semibold' }}">
+        Komunitas Saya
+      </button>
+      <button type="button" id="tabBtnPublicCommunities" role="tab" aria-selected="{{ auth()->guest() ? 'true' : 'false' }}"
+        onclick="switchCommunityTab('public')"
+        class="py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer {{ auth()->guest() ? 'bg-[#C4F135] text-[#22364A] font-bold shadow-xs' : 'text-slate-300 hover:text-white font-semibold' }}">
+        Komunitas Publik
+      </button>
+    </div>
 
-        <a href="{{ route('communities.create') }}"
-          class="w-full py-3 sm:py-3.5 px-6 rounded-xl bg-[#C4F135] text-[#162536] font-bold text-[15px] sm:text-base hover:brightness-95 transition">
-          Buat Baru
-        </a>
+    <!-- TAB 1: KOMUNITAS SAYA -->
+    <section id="panelMyCommunities" role="tabpanel" aria-labelledby="tabBtnMyCommunities"
+      class="{{ auth()->guest() ? 'hidden' : '' }}">
+      @guest
+        <div class="bg-[#192838] border border-white/10 rounded-2xl p-6 sm:p-8 text-center">
+          <p class="text-white text-base sm:text-lg font-bold">
+            Kamu sedang mengakses sebagai Tamu (Guest)
+          </p>
+          <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed">
+            Masuk ke akunmu untuk melihat daftar komunitas yang kamu ikuti atau membuat komunitas olahraga baru.
+          </p>
+          <div class="mt-5 flex items-center justify-center gap-3">
+            <a href="{{ $loginUrl }}"
+              class="px-5 py-2.5 rounded-xl bg-[#C4F135] text-[#22364A] text-xs sm:text-sm font-bold hover:brightness-95 transition">
+              Masuk Sekarang
+            </a>
+            <a href="{{ $registerUrl }}"
+              class="px-5 py-2.5 rounded-xl border border-white/20 text-white text-xs sm:text-sm font-semibold hover:bg-white/5 transition">
+              Buat Akun
+            </a>
+          </div>
+        </div>
+      @else
+        <div class="mb-5 flex items-center justify-between gap-3">
+          <h2 class="text-white text-base sm:text-lg font-bold tracking-tight">
+            Komunitas Tergabung ({{ $myCommunities->count() }})
+          </h2>
+
+          <a href="{{ route('communities.create') }}"
+            class="px-3.5 py-2 rounded-xl bg-[#C4F135] text-[#162536] text-xs sm:text-sm font-bold hover:brightness-95 transition">
+            + Buat Komunitas
+          </a>
+        </div>
+
+        @if ($myCommunities->isEmpty())
+          <div class="bg-[#192838] border border-white/10 rounded-2xl p-6 sm:p-8 text-center">
+            <p class="text-white text-[15px] sm:text-base font-semibold leading-relaxed">
+              Kamu belum tergabung di komunitas nih.<br />
+              Buat baru atau cek tab <strong class="text-[#C4F135]">Komunitas Publik</strong>!
+            </p>
+            <div class="mt-5 flex flex-col sm:flex-row items-center gap-3 max-w-sm mx-auto">
+              <button type="button" onclick="switchCommunityTab('public')"
+                class="w-full py-2.5 px-5 rounded-xl border-2 border-[#C4F135] text-[#C4F135] font-bold text-xs sm:text-sm hover:bg-[#C4F135]/10 transition cursor-pointer">
+                Temukan Komunitas
+              </button>
+              <a href="{{ route('communities.create') }}"
+                class="w-full py-2.5 px-5 rounded-xl bg-[#C4F135] text-[#162536] font-bold text-xs sm:text-sm hover:brightness-95 transition">
+                Buat Komunitas
+              </a>
+            </div>
+          </div>
+        @else
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            @foreach ($myCommunities as $community)
+              <article onclick="bukaDetailKomunitas({{ $community->id }}, 'my')"
+                class="group relative h-[175px] sm:h-[195px] rounded-[20px] overflow-hidden bg-[#162536] shadow-md cursor-pointer">
+                <img src="{{ $community->banner_url ?? asset('assets/img/futsal.jpg') }}" alt="{{ $community->name }}"
+                  class="absolute inset-0 w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-300" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15"></div>
+
+                <div class="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
+                  <div class="flex justify-between items-start">
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-black/50 text-[#C4F135] border border-[#C4F135]/30">
+                      {{ (int) $community->owner_id === (int) auth()->id() ? 'Owner' : 'Anggota' }}
+                    </span>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black/50 text-white/90">
+                      {{ $community->is_public ? 'Publik' : 'Privat' }}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h2 class="text-white text-xl sm:text-2xl font-bold leading-snug truncate">
+                      {{ $community->name }}
+                    </h2>
+
+                    <div class="mt-1.5 flex items-center gap-2 text-white text-xs sm:text-sm font-semibold">
+                      <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white shrink-0" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                      <span>{{ ($community->members_count ?? $community->members->count()) + 1 }} Anggota</span>
+                    </div>
+
+                    <div class="mt-1.5 flex items-center justify-between gap-2">
+                      <p class="text-white/95 text-xs sm:text-sm font-medium truncate">
+                        {{ $community->description ?? 'Komunitas olahraga aktif' }}
+                      </p>
+
+                      <span
+                        class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center group-hover:bg-[#C4F135] group-hover:text-[#162536] group-hover:border-[#C4F135] transition shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                          stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="9 18 15 12 9 6" />
+                        </svg>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            @endforeach
+          </div>
+        @endif
+      @endguest
+    </section>
+
+    <!-- TAB 2: KOMUNITAS PUBLIK (DAPAT DIAKSES GUEST) -->
+    <section id="panelPublicCommunities" role="tabpanel" aria-labelledby="tabBtnPublicCommunities"
+      class="{{ auth()->check() ? 'hidden' : '' }}">
+      <div class="relative mb-5">
+        <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </span>
+        <input type="text" id="searchKomunitasPublikInput"
+          placeholder="Cari komunitas publik atau cabang olahraga..."
+          class="w-full bg-[#192838] text-white placeholder-slate-400 text-sm sm:text-[15px] pl-11 pr-4 py-3.5 rounded-xl border border-white/15 focus:outline-none focus:border-[#C4F135] transition" />
       </div>
-    </main>
-  @else
-    <!-- KONTEN UTAMA: BERISI (Dari komunitas_berisi.html) -->
-    <main class="flex-1 bg-[#22364A] rounded-t-[28px] sm:rounded-t-[36px] px-4 pt-5 pb-24 sm:px-8 sm:pt-7 md:px-12">
 
-      <!-- Baris Tombol Aksi Atas -->
-      <div class="mb-5 flex items-center justify-between gap-3">
-        <button type="button" id="open-discover-btn"
-          class="inline-flex items-center gap-2.5 text-[#F46A25] hover:opacity-85 active:scale-[0.98] transition cursor-pointer">
-          <span
-            class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#F46A25] text-white flex items-center justify-center shadow-sm">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"
-              stroke-linecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
-          <span class="text-[15px] sm:text-base font-bold tracking-wide">Cari Komunitas</span>
-        </button>
-
-        <a href="{{ route('events.create') }}"
-          class="px-3.5 py-2 rounded-xl bg-[#C4F135] text-[#162536] text-xs sm:text-sm font-bold hover:brightness-95 transition">
-          + Buat Jadwal Acara
-        </a>
-      </div>
-
-      <!-- Grid Daftar Komunitas Saya -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-        @foreach ($myCommunities as $community)
+      <div id="daftarKomunitasPublik" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        @foreach ($discoverCommunities as $community)
           <article
-            onclick="bukaDetailKomunitas({{ $community->id }}, 'my')"
-            class="group relative h-[175px] sm:h-[195px] rounded-[20px] overflow-hidden bg-[#162536] shadow-md cursor-pointer">
+            data-title="{{ strtolower($community->name . ' ' . ($community->description ?? '')) }}"
+            onclick="bukaDetailKomunitas({{ $community->id }}, 'discover')"
+            class="komunitas-publik-item group relative h-[175px] sm:h-[195px] rounded-[20px] overflow-hidden bg-[#162536] shadow-md cursor-pointer">
             <img src="{{ $community->banner_url ?? asset('assets/img/futsal.jpg') }}" alt="{{ $community->name }}"
               class="absolute inset-0 w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-300" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15"></div>
@@ -76,10 +198,10 @@
             <div class="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
               <div class="flex justify-between items-start">
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-black/50 text-[#C4F135] border border-[#C4F135]/30">
-                  {{ (int) $community->owner_id === (int) auth()->id() ? 'Owner' : 'Anggota' }}
+                  Publik
                 </span>
                 <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black/50 text-white/90">
-                  {{ $community->is_public ? 'Publik' : 'Privat' }}
+                  {{ ($community->members_count ?? $community->members->count()) + 1 }} Anggota
                 </span>
               </div>
 
@@ -88,20 +210,9 @@
                   {{ $community->name }}
                 </h2>
 
-                <div class="mt-1.5 flex items-center gap-2 text-white text-xs sm:text-sm font-semibold">
-                  <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white shrink-0" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                  <span>{{ $community->members_count + 1 }}</span>
-                </div>
-
-                <div class="mt-1.5 flex items-center justify-between gap-2">
+                <div class="mt-2 flex items-center justify-between gap-2">
                   <p class="text-white/95 text-xs sm:text-sm font-medium truncate">
-                    {{ $community->description ?? 'Komunitas olahraga aktif' }}
+                    {{ $community->description ?? 'Komunitas olahraga terbuka untuk umum' }}
                   </p>
 
                   <span
@@ -117,8 +228,14 @@
           </article>
         @endforeach
       </div>
-    </main>
-  @endif
+
+      <p id="emptyCommunitySearchMsg"
+        class="{{ $discoverCommunities->isEmpty() ? '' : 'hidden' }} text-center text-slate-300 text-sm py-8">
+        Tidak ada komunitas publik yang tersedia saat ini.
+      </p>
+    </section>
+
+  </main>
 
   <!-- Bottom Navigation Bar -->
   <nav class="sticky bottom-0 z-20 bg-[#E5E9EC] h-[74px] sm:h-[82px] px-2 border-t border-black/5">
@@ -147,8 +264,9 @@
 
       <div class="w-16 sm:w-20"></div>
 
-      <!-- Floating Action Button (+) -->
-      <a href="{{ route('communities.create') }}" aria-label="Buat Komunitas Baru"
+      <!-- Floating Action Button (+) diarahkan ke Create Event -->
+      <a href="{{ route('events.create') }}"
+        aria-label="{{ auth()->check() ? 'Buat Acara Baru' : 'Masuk untuk Membuat Acara' }}"
         class="absolute left-1/2 -translate-x-1/2 -top-7 sm:-top-8 w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-full bg-[#C4F135] text-[#22364A] flex items-center justify-center shadow-md hover:brightness-95 active:scale-95 transition cursor-pointer">
         <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round">
@@ -156,7 +274,7 @@
         </svg>
       </a>
 
-      <a href="#"
+      <a href="{{ route('dues.index') }}"
         class="flex flex-col items-center justify-center gap-1 text-[#8E969E] hover:text-[#374B61] w-16 sm:w-20 cursor-pointer">
         <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
           stroke-linecap="round" stroke-linejoin="round">
@@ -167,83 +285,20 @@
         <span class="text-[11px] sm:text-xs font-medium">Iuran</span>
       </a>
 
-      <a href="{{ route('profile.show') }}"
+      <a href="{{ auth()->check() ? route('profile.show') : $loginUrl }}"
         class="flex flex-col items-center justify-center gap-1 text-[#8E969E] hover:text-[#374B61] w-16 sm:w-20 cursor-pointer">
         <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
           stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="8" r="4" />
           <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
         </svg>
-        <span class="text-[11px] sm:text-xs font-medium">Profil</span>
+        <span class="text-[11px] sm:text-xs font-medium">{{ auth()->check() ? 'Profil' : 'Masuk' }}</span>
       </a>
 
     </div>
   </nav>
 
-  <!-- MODAL 1: TEMUKAN KOMUNITAS BARU -->
-  <div id="discover-modal" class="fixed inset-0 z-40 hidden items-end md:items-center justify-center">
-    <div id="discover-backdrop" class="fixed inset-0 bg-black/55 transition-opacity"></div>
-
-    <div
-      class="relative z-10 w-full md:max-w-lg bg-[#F8F9F4] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 pb-7 sm:px-8 sm:pt-7 sm:pb-8 shadow-2xl h-[82dvh] md:h-[75dvh] max-h-[680px] flex flex-col justify-between">
-
-      <div class="flex-1 overflow-y-auto pr-1">
-        <div class="relative flex items-center justify-center pb-7">
-          <button type="button" id="close-discover-btn" aria-label="Tutup"
-            class="absolute left-0 p-1.5 -ml-1.5 text-black hover:bg-black/5 rounded-full transition cursor-pointer">
-            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-              stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-
-          <h2 class="text-[18px] sm:text-xl font-bold text-black tracking-tight">
-            Temukan Komunitas Baru
-          </h2>
-        </div>
-
-        <div id="new-community-list" class="space-y-5">
-          @forelse ($discoverCommunities as $community)
-            <div data-name="{{ strtolower($community->name . ' ' . $community->description) }}"
-              onclick="bukaDetailKomunitas({{ $community->id }}, 'discover')"
-              class="discover-item flex items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-slate-200/80 hover:border-[#22364A] transition cursor-pointer">
-              <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ $community->banner_url ?? asset('assets/img/futsal.jpg') }}" alt="{{ $community->name }}"
-                  class="w-12 h-12 rounded-full object-cover bg-slate-200 shrink-0" />
-                <div class="min-w-0">
-                  <h3 class="text-base font-bold text-[#162536] truncate">{{ $community->name }}</h3>
-                  <p class="text-xs text-slate-500 truncate">{{ $community->members_count + 1 }} Anggota • {{ $community->description }}</p>
-                </div>
-              </div>
-
-              <span class="px-3 py-1.5 rounded-xl bg-[#22364A] text-[#C4F135] text-xs font-bold shrink-0">
-                Lihat
-              </span>
-            </div>
-          @empty
-            <p class="text-center text-slate-500 text-sm py-8">Belum ada komunitas publik baru yang tersedia.</p>
-          @endforelse
-        </div>
-      </div>
-
-      <div class="pt-4 mt-2 bg-[#F8F9F4]">
-        <div class="relative flex items-center">
-          <svg class="w-5 h-5 text-[#8E969E] absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-
-          <input id="discover-search-input" type="text" placeholder="Cari komunitas" autocomplete="off"
-            class="w-full h-[42px] sm:h-[46px] pl-11 pr-4 rounded-xl bg-transparent border border-[#8E969E]/70 text-[#162536] placeholder-[#8E969E] text-[15px] focus:outline-none focus:border-[#22364A] focus:ring-2 focus:ring-[#22364A]/15 transition" />
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- MODAL 2: DETAIL KOMUNITAS (TAB ANGGOTA & TAB AKTIVITAS) -->
+  <!-- MODAL DETAIL KOMUNITAS (TAB ANGGOTA & TAB AKTIVITAS) -->
   <div id="community-detail-modal" class="fixed inset-0 z-50 hidden items-end md:items-center justify-center">
     <div id="detail-backdrop" class="fixed inset-0 bg-black/55 transition-opacity"></div>
 
@@ -318,20 +373,27 @@
         </div>
       </div>
 
-      <!-- Tombol Minta Bergabung (Untuk Discover) / Buat Jadwal (Untuk Komunitas Saya) -->
+      <!-- Tombol Bawah Modal -->
       <div class="pt-5">
-        <form id="join-community-form" method="POST" action="" class="hidden">
-          @csrf
-          <button type="submit"
-            class="w-full py-3.5 sm:py-4 px-6 rounded-[14px] bg-[#F46A25] hover:bg-[#e25d1b] text-white font-bold text-base sm:text-lg shadow-lg shadow-[#F46A25]/30 active:scale-[0.99] transition cursor-pointer">
-            Gabung Komunitas
-          </button>
-        </form>
+        @auth
+          <form id="join-community-form" method="POST" action="" class="hidden">
+            @csrf
+            <button type="submit"
+              class="w-full py-3.5 sm:py-4 px-6 rounded-[14px] bg-[#F46A25] hover:bg-[#e25d1b] text-white font-bold text-base sm:text-lg shadow-lg shadow-[#F46A25]/30 active:scale-[0.99] transition cursor-pointer">
+              Gabung Komunitas
+            </button>
+          </form>
 
-        <a id="create-event-from-community-btn" href="#"
-          class="hidden block text-center w-full py-3.5 sm:py-4 px-6 rounded-[14px] bg-[#22364A] text-[#C4F135] font-bold text-base sm:text-lg transition">
-          + Buat Jadwal Acara di Komunitas Ini
-        </a>
+          <a id="create-event-from-community-btn" href="#"
+            class="hidden block text-center w-full py-3.5 sm:py-4 px-6 rounded-[14px] bg-[#22364A] text-[#C4F135] font-bold text-base sm:text-lg transition">
+            + Buat Jadwal Acara di Komunitas Ini
+          </a>
+        @else
+          <a id="guest-login-join-btn" href="{{ $loginUrl }}"
+            class="block text-center w-full py-3.5 sm:py-4 px-6 rounded-[14px] bg-[#22364A] text-[#C4F135] font-bold text-base sm:text-lg hover:brightness-110 transition">
+            Masuk untuk Bergabung
+          </a>
+        @endauth
       </div>
     </div>
   </div>
@@ -383,7 +445,7 @@
         'join_url'         => route('communities.join', $c->slug),
         'create_event_url' => route('events.create', ['community_id' => $c->id]),
         'owner'            => $c->owner?->name ?? 'Host',
-        'members'          => $c->members->pluck('name')->values(),
+        'members'          => $c->relationLoaded('members') ? $c->members->pluck('name')->values() : [],
         'events'           => $c->relationLoaded('events')
             ? $c->events->map(fn ($e) => [
                 'name'     => $e->name,
@@ -393,7 +455,6 @@
             : [],
     ];
 
-    // Tambahkan ->toBase() agar tidak memakai Eloquent\Collection::merge()
     $allCommunitiesJson = $myCommunities->toBase()->map($formatCommunity)
         ->merge($discoverCommunities->toBase()->map($formatCommunity))
         ->keyBy('id');
@@ -402,27 +463,54 @@
   <script>
     const communitiesData = @json($allCommunitiesJson);
 
-    // Modal Discover
-    const discoverModal = document.getElementById('discover-modal');
-    document.getElementById('open-discover-btn')?.addEventListener('click', () => {
-      discoverModal.classList.remove('hidden');
-      discoverModal.classList.add('flex');
-    });
-    document.getElementById('close-discover-btn')?.addEventListener('click', () => {
-      discoverModal.classList.add('hidden');
-      discoverModal.classList.remove('flex');
-    });
-    document.getElementById('discover-backdrop')?.addEventListener('click', () => {
-      discoverModal.classList.add('hidden');
-      discoverModal.classList.remove('flex');
-    });
+    // Switch Tab Komunitas Saya vs Komunitas Publik
+    const tabBtnMy = document.getElementById('tabBtnMyCommunities');
+    const tabBtnPublic = document.getElementById('tabBtnPublicCommunities');
+    const panelMy = document.getElementById('panelMyCommunities');
+    const panelPublic = document.getElementById('panelPublicCommunities');
 
-    // Pencarian Discover
-    document.getElementById('discover-search-input')?.addEventListener('input', function () {
-      const q = this.value.toLowerCase().trim();
-      document.querySelectorAll('.discover-item').forEach((el) => {
-        el.classList.toggle('hidden', !el.dataset.name.includes(q));
+    const activeCommTabClasses = ['bg-[#C4F135]', 'text-[#22364A]', 'font-bold', 'shadow-xs'];
+    const inactiveCommTabClasses = ['text-slate-300', 'hover:text-white', 'font-semibold'];
+
+    function switchCommunityTab(tabName) {
+      const isMy = tabName === 'my';
+      panelMy.classList.toggle('hidden', !isMy);
+      panelPublic.classList.toggle('hidden', isMy);
+      tabBtnMy.setAttribute('aria-selected', isMy);
+      tabBtnPublic.setAttribute('aria-selected', !isMy);
+
+      if (isMy) {
+        tabBtnMy.classList.add(...activeCommTabClasses);
+        tabBtnMy.classList.remove(...inactiveCommTabClasses);
+        tabBtnPublic.classList.remove(...activeCommTabClasses);
+        tabBtnPublic.classList.add(...inactiveCommTabClasses);
+      } else {
+        tabBtnPublic.classList.add(...activeCommTabClasses);
+        tabBtnPublic.classList.remove(...inactiveCommTabClasses);
+        tabBtnMy.classList.remove(...activeCommTabClasses);
+        tabBtnMy.classList.add(...inactiveCommTabClasses);
+      }
+    }
+
+    // Pencarian Komunitas Publik
+    const searchCommunityInput = document.getElementById('searchKomunitasPublikInput');
+    const publicCommunityItems = document.querySelectorAll('.komunitas-publik-item');
+    const emptyCommunityMsg = document.getElementById('emptyCommunitySearchMsg');
+
+    searchCommunityInput?.addEventListener('input', function () {
+      const keyword = this.value.toLowerCase().trim();
+      let visibleCount = 0;
+
+      publicCommunityItems.forEach((item) => {
+        const text = (item.dataset.title + ' ' + item.textContent).toLowerCase();
+        const match = text.includes(keyword);
+        item.classList.toggle('hidden', !match);
+        if (match) visibleCount++;
       });
+
+      if (emptyCommunityMsg) {
+        emptyCommunityMsg.classList.toggle('hidden', visibleCount > 0);
+      }
     });
 
     // Modal Detail Komunitas
@@ -435,7 +523,6 @@
       document.getElementById('detail-community-name').textContent = data.name;
       document.getElementById('detail-desc').textContent = data.description || 'Tidak ada deskripsi.';
 
-      // Render Owner
       document.getElementById('detail-hosts').innerHTML = `
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-full bg-[#22364A] text-[#C4F135] font-bold flex items-center justify-center text-sm">
@@ -445,7 +532,6 @@
         </div>
       `;
 
-      // Render Members
       const membersEl = document.getElementById('detail-members');
       membersEl.innerHTML = data.members.length
         ? data.members.map((m) => `
@@ -458,7 +544,6 @@
           `).join('')
         : '<p class="col-span-4 text-xs text-slate-500">Belum ada anggota tambahan.</p>';
 
-      // Render Aktivitas / Events
       const eventsEl = document.getElementById('detail-events-list');
       eventsEl.innerHTML = data.events.length
         ? data.events.map((ev) => `
@@ -469,20 +554,23 @@
           `).join('')
         : '<p class="text-xs text-slate-500">Belum ada jadwal kegiatan terbaru.</p>';
 
-      // Toggle Tombol Bawah
       const joinForm = document.getElementById('join-community-form');
       const createEventBtn = document.getElementById('create-event-from-community-btn');
 
-      if (source === 'discover') {
-        joinForm.action = data.join_url;
-        joinForm.classList.remove('hidden');
-        createEventBtn.classList.add('hidden');
-      } else {
-        // Baik owner maupun anggota komunitas yang sudah bergabung dapat membuat acara
-        createEventBtn.href = data.create_event_url;
-        createEventBtn.classList.remove('hidden');
-        joinForm.classList.add('hidden');
+      if (joinForm && createEventBtn) {
+        if (source === 'discover') {
+          joinForm.action = data.join_url;
+          joinForm.classList.remove('hidden');
+          createEventBtn.classList.add('hidden');
+        } else {
+          createEventBtn.href = data.create_event_url;
+          createEventBtn.classList.remove('hidden');
+          joinForm.classList.add('hidden');
+        }
       }
+
+      detailModal.classList.remove('hidden');
+      detailModal.classList.add('flex');
     }
 
     function tutupDetailKomunitas() {
@@ -492,7 +580,7 @@
     document.getElementById('close-detail-btn')?.addEventListener('click', tutupDetailKomunitas);
     document.getElementById('detail-backdrop')?.addEventListener('click', tutupDetailKomunitas);
 
-    // Tab Anggota vs Aktivitas di Modal Detail
+    // Tab Anggota vs Aktivitas
     const tabAnggotaBtn = document.getElementById('tab-anggota-btn');
     const tabAktivitasBtn = document.getElementById('tab-aktivitas-btn');
     const panelAnggota = document.getElementById('tab-anggota-panel');
