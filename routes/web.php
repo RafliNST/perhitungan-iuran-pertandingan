@@ -46,4 +46,7 @@ Route::middleware('auth')->group(function () {
     // Daftar Iuran (Read-Only untuk Peserta)
     Route::get('/dues', [DuePageController::class, 'index'])->name('dues.index');
     Route::post('/dues/{participant}/pay', [DuePageController::class, 'markPaid'])->name('dues.pay');
+
+    // Rekap
+    Route::get('/events/{event}/recap', [EventPageController::class, 'recap'])->name('events.recap');
 });

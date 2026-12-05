@@ -117,8 +117,11 @@
             @foreach ($myCommunities as $community)
               <article onclick="bukaDetailKomunitas({{ $community->id }}, 'my')"
                 class="group relative h-[175px] sm:h-[195px] rounded-[20px] overflow-hidden bg-[#162536] shadow-md cursor-pointer">
-                <img src="{{ $community->banner_url ?? asset('assets/img/futsal.jpg') }}" alt="{{ $community->name }}"
-                  class="absolute inset-0 w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-300" />
+                <img
+                  src="{{ $community->banner_url ?? 'https://placehold.co/800x450/22364A/C4F135?text=' . urlencode($community->name) }}"
+                  alt="{{ $community->name }}"
+                  class="absolute inset-0 w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-300"
+                />
                 <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15"></div>
 
                 <div class="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
@@ -191,7 +194,7 @@
             data-title="{{ strtolower($community->name . ' ' . ($community->description ?? '')) }}"
             onclick="bukaDetailKomunitas({{ $community->id }}, 'discover')"
             class="komunitas-publik-item group relative h-[175px] sm:h-[195px] rounded-[20px] overflow-hidden bg-[#162536] shadow-md cursor-pointer">
-            <img src="{{ $community->banner_url ?? asset('assets/img/futsal.jpg') }}" alt="{{ $community->name }}"
+            <img src="{{ $community->banner_url ?? 'https://placehold.co/800x450/22364A/C4F135?text=' . urlencode($community->name) }}" alt="{{ $community->name }}"
               class="absolute inset-0 w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-300" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15"></div>
 
@@ -276,13 +279,12 @@
 
       <a href="{{ route('dues.index') }}"
         class="flex flex-col items-center justify-center gap-1 text-[#8E969E] hover:text-[#374B61] w-16 sm:w-20 cursor-pointer">
-        <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
           stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="6" width="16" height="10" rx="1.5" />
-          <circle cx="10" cy="11" r="2" />
-          <path d="M6 19h14a2 2 0 0 0 2-2V9" />
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15 15" />
         </svg>
-        <span class="text-[11px] sm:text-xs font-medium">Iuran</span>
+        <span class="text-[11px] sm:text-xs font-semibold">Riwayat</span>
       </a>
 
       <a href="{{ auth()->check() ? route('profile.show') : $loginUrl }}"
@@ -303,10 +305,11 @@
     <div id="detail-backdrop" class="fixed inset-0 bg-black/55 transition-opacity"></div>
 
     <div
-      class="relative z-10 w-full md:max-w-lg bg-[#F8F9F4] rounded-t-[28px] md:rounded-[28px] px-6 pt-5 pb-8 sm:px-8 sm:pt-6 sm:pb-9 shadow-2xl h-[84dvh] md:h-[78dvh] max-h-[700px] flex flex-col justify-between">
+      class="relative z-10 w-full md:max-w-lg bg-[#F8F9F4] rounded-t-[28px] md:rounded-[28px] px-6 pt-5 pb-8 sm:px-8 sm:pt-6 sm:pb-9 shadow-2xl h-[86dvh] md:h-[80dvh] max-h-[720px] flex flex-col justify-between">
 
       <div class="flex-1 overflow-y-auto pr-1">
-        <div class="flex items-center gap-3.5 pb-6">
+        <!-- Bar Judul Atas Modal -->
+        <div class="flex items-center gap-3 pb-4">
           <button type="button" id="close-detail-btn" aria-label="Tutup detail komunitas"
             class="p-1.5 -ml-1.5 text-black hover:bg-black/5 rounded-full transition cursor-pointer shrink-0">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
@@ -316,13 +319,14 @@
             </svg>
           </button>
 
-          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[#D6D9DE] shrink-0 shadow-sm">
-            <img id="detail-community-img" src="" alt="" class="w-full h-full object-cover" />
-          </div>
-
-          <h2 id="detail-community-name" class="text-xl sm:text-2xl font-semibold text-black leading-snug truncate">
+          <h2 id="detail-community-name" class="text-xl sm:text-2xl font-bold text-black leading-snug truncate">
             Nama Komunitas
           </h2>
+        </div>
+
+        <!-- Card Banner Komunitas Besar (Anti-Pecah) -->
+        <div class="w-full h-36 sm:h-44 rounded-2xl overflow-hidden bg-[#162536] shadow-sm border border-black/10 mb-5">
+          <img id="detail-community-img" src="" alt="" class="w-full h-full object-cover object-center" />
         </div>
 
         <!-- Navigasi 2 Tab: Anggota & Aktivitas -->
@@ -376,13 +380,12 @@
       <!-- Tombol Bawah Modal -->
       <div class="pt-5">
         @auth
-          <form id="join-community-form" method="POST" action="" class="hidden">
-            @csrf
-            <button type="submit"
+          <div id="join-community-trigger-wrapper" class="hidden">
+            <button type="button" onclick="openJoinConfirmModal()"
               class="w-full py-3.5 sm:py-4 px-6 rounded-[14px] bg-[#F46A25] hover:bg-[#e25d1b] text-white font-bold text-base sm:text-lg shadow-lg shadow-[#F46A25]/30 active:scale-[0.99] transition cursor-pointer">
               Gabung Komunitas
             </button>
-          </form>
+          </div>
 
           <a id="create-event-from-community-btn" href="#"
             class="hidden block text-center w-full py-3.5 sm:py-4 px-6 rounded-[14px] bg-[#22364A] text-[#C4F135] font-bold text-base sm:text-lg transition">
@@ -397,6 +400,39 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL KONFIRMASI GABUNG KOMUNITAS -->
+  @auth
+    <div id="join-confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center px-5">
+      <div onclick="closeJoinConfirmModal()" class="fixed inset-0 bg-black/65 backdrop-blur-[1px]"></div>
+
+      <div class="relative z-10 w-full max-w-sm bg-[#22364A] border border-white/15 rounded-[24px] p-5 sm:p-6 text-white shadow-2xl text-center">
+        <!-- Card Banner Lebar agar tidak pecah -->
+        <div class="w-full h-32 sm:h-36 rounded-2xl overflow-hidden border border-white/15 bg-[#162536] shadow-md">
+          <img id="confirm-join-img" src="" alt="" class="w-full h-full object-cover object-center" />
+        </div>
+
+        <h3 class="mt-4 text-lg sm:text-xl font-bold text-white">
+          Gabung ke Komunitas?
+        </h3>
+        <p class="mt-1.5 text-xs sm:text-sm text-white/80 leading-relaxed">
+          Kamu akan bergabung ke <strong id="confirm-join-name" class="text-[#C4F135]">Nama Komunitas</strong> dan dapat mengikuti jadwal olahraga bersama anggota lainnya.
+        </p>
+
+        <form id="join-community-form" method="POST" action="" class="mt-6 grid grid-cols-2 gap-2.5">
+          @csrf
+          <button type="button" onclick="closeJoinConfirmModal()"
+            class="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+            Batal
+          </button>
+          <button type="submit"
+            class="py-3 px-4 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] font-bold text-xs sm:text-sm shadow-md transition cursor-pointer">
+            Ya, Gabung
+          </button>
+        </form>
+      </div>
+    </div>
+  @endauth
 
   <!-- POP-UP SUKSES BERGABUNG / KOMUNITAS DIBUAT -->
   @if (session('join_success') || session('community_created'))
@@ -436,16 +472,36 @@
 
 @push('scripts')
   @php
+    $resolveAvatar = fn ($u) => $u?->profile_url
+        ? (str_starts_with($u->profile_url, 'http') ? $u->profile_url : asset('storage/' . ltrim($u->profile_url, '/')))
+        : null;
+
+    $getInitials = fn (?string $name) => collect(explode(' ', trim((string) $name)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+        ->join('') ?: 'U';
+
     $formatCommunity = fn ($c) => [
         'id'               => $c->id,
         'name'             => $c->name,
         'slug'             => $c->slug,
         'description'      => $c->description,
-        'banner'           => $c->banner_url ?? asset('assets/img/futsal.jpg'),
+        'banner'           => $c->banner_url ?? 'https://placehold.co/800x450/22364A/C4F135?text=' . urlencode($c->name),
         'join_url'         => route('communities.join', $c->slug),
         'create_event_url' => route('events.create', ['community_id' => $c->id]),
-        'owner'            => $c->owner?->name ?? 'Host',
-        'members'          => $c->relationLoaded('members') ? $c->members->pluck('name')->values() : [],
+        'owner'            => [
+            'name'     => $c->owner?->name ?? 'Host',
+            'initials' => $getInitials($c->owner?->name ?? 'Host'),
+            'avatar'   => $resolveAvatar($c->owner),
+        ],
+        'members'          => $c->relationLoaded('members')
+            ? $c->members->map(fn ($m) => [
+                'name'     => $m->name,
+                'initials' => $getInitials($m->name),
+                'avatar'   => $resolveAvatar($m),
+            ])->values()
+            : [],
         'events'           => $c->relationLoaded('events')
             ? $c->events->map(fn ($e) => [
                 'name'     => $e->name,
@@ -462,6 +518,7 @@
 
   <script>
     const communitiesData = @json($allCommunitiesJson);
+    let selectedCommunityForJoin = null;
 
     // Switch Tab Komunitas Saya vs Komunitas Publik
     const tabBtnMy = document.getElementById('tabBtnMyCommunities');
@@ -519,29 +576,43 @@
       const data = communitiesData[id];
       if (!data) return;
 
+      selectedCommunityForJoin = data;
+
       document.getElementById('detail-community-img').src = data.banner;
       document.getElementById('detail-community-name').textContent = data.name;
       document.getElementById('detail-desc').textContent = data.description || 'Tidak ada deskripsi.';
 
+      // Avatar Host Bulat (Bentuk Awal + Foto Profil jika ada)
+      const ownerAvatarHtml = data.owner.avatar
+        ? `<img src="${data.owner.avatar}" alt="${data.owner.name}" class="w-full h-full object-cover object-center" />`
+        : `${data.owner.initials}`;
+
       document.getElementById('detail-hosts').innerHTML = `
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-full bg-[#22364A] text-[#C4F135] font-bold flex items-center justify-center text-sm">
-            ${data.owner.substring(0, 2).toUpperCase()}
+          <div class="w-11 h-11 rounded-full bg-[#22364A] text-[#C4F135] font-bold flex items-center justify-center text-sm overflow-hidden shrink-0">
+            ${ownerAvatarHtml}
           </div>
-          <span class="font-bold text-sm text-[#162536]">${data.owner}</span>
+          <span class="font-bold text-sm text-[#162536]">${data.owner.name}</span>
         </div>
       `;
 
+      // Avatar Anggota Bulat (Bentuk Awal + Foto Profil jika ada)
       const membersEl = document.getElementById('detail-members');
       membersEl.innerHTML = data.members.length
-        ? data.members.map((m) => `
-            <div class="flex flex-col items-center text-center">
-              <div class="w-11 h-11 rounded-full bg-slate-200 text-[#162536] font-bold flex items-center justify-center text-xs">
-                ${m.substring(0, 2).toUpperCase()}
+        ? data.members.map((m) => {
+            const memberAvatarHtml = m.avatar
+              ? `<img src="${m.avatar}" alt="${m.name}" class="w-full h-full object-cover object-center" />`
+              : `${m.initials}`;
+
+            return `
+              <div class="flex flex-col items-center text-center">
+                <div class="w-11 h-11 rounded-full bg-slate-200 text-[#162536] font-bold flex items-center justify-center text-xs overflow-hidden">
+                  ${memberAvatarHtml}
+                </div>
+                <span class="mt-1 text-xs font-medium text-slate-700 truncate w-full">${m.name}</span>
               </div>
-              <span class="mt-1 text-xs font-medium text-slate-700 truncate w-full">${m}</span>
-            </div>
-          `).join('')
+            `;
+          }).join('')
         : '<p class="col-span-4 text-xs text-slate-500">Belum ada anggota tambahan.</p>';
 
       const eventsEl = document.getElementById('detail-events-list');
@@ -554,18 +625,17 @@
           `).join('')
         : '<p class="text-xs text-slate-500">Belum ada jadwal kegiatan terbaru.</p>';
 
-      const joinForm = document.getElementById('join-community-form');
+      const joinTriggerWrapper = document.getElementById('join-community-trigger-wrapper');
       const createEventBtn = document.getElementById('create-event-from-community-btn');
 
-      if (joinForm && createEventBtn) {
+      if (joinTriggerWrapper && createEventBtn) {
         if (source === 'discover') {
-          joinForm.action = data.join_url;
-          joinForm.classList.remove('hidden');
+          joinTriggerWrapper.classList.remove('hidden');
           createEventBtn.classList.add('hidden');
         } else {
           createEventBtn.href = data.create_event_url;
           createEventBtn.classList.remove('hidden');
-          joinForm.classList.add('hidden');
+          joinTriggerWrapper.classList.add('hidden');
         }
       }
 
@@ -579,6 +649,25 @@
     }
     document.getElementById('close-detail-btn')?.addEventListener('click', tutupDetailKomunitas);
     document.getElementById('detail-backdrop')?.addEventListener('click', tutupDetailKomunitas);
+
+    // Modal Konfirmasi Gabung Komunitas
+    const joinConfirmModal = document.getElementById('join-confirm-modal');
+    function openJoinConfirmModal() {
+      if (!selectedCommunityForJoin || !joinConfirmModal) return;
+
+      document.getElementById('confirm-join-img').src = selectedCommunityForJoin.banner;
+      document.getElementById('confirm-join-name').textContent = selectedCommunityForJoin.name;
+      document.getElementById('join-community-form').action = selectedCommunityForJoin.join_url;
+
+      joinConfirmModal.classList.remove('hidden');
+      joinConfirmModal.classList.add('flex');
+    }
+
+    function closeJoinConfirmModal() {
+      if (!joinConfirmModal) return;
+      joinConfirmModal.classList.add('hidden');
+      joinConfirmModal.classList.remove('flex');
+    }
 
     // Tab Anggota vs Aktivitas
     const tabAnggotaBtn = document.getElementById('tab-anggota-btn');

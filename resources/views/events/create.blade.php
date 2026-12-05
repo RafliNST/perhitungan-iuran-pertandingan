@@ -35,33 +35,6 @@
           class="px-5 pt-6 pb-8 sm:px-8 sm:pt-8 md:px-12 space-y-6">
           @csrf
 
-          <!-- Upload Foto Cover Acara -->
-          <div>
-            <label for="event-cover" class="block text-white text-base sm:text-lg font-bold mb-2.5">
-              Foto Cover Acara (Opsional)
-            </label>
-
-            <label for="event-cover"
-              class="relative block w-full h-40 sm:h-48 rounded-2xl border-2 border-dashed border-white/40 hover:border-[#C4F135] bg-[#192838] overflow-hidden cursor-pointer transition group">
-              <img id="event-cover-preview" src="" alt="Preview Cover"
-                class="hidden absolute inset-0 w-full h-full object-cover" />
-
-              <div id="event-cover-placeholder"
-                class="h-full flex flex-col items-center justify-center text-center px-4 text-white/75 group-hover:text-[#C4F135] transition">
-                <svg class="w-9 h-9 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <polyline points="21 15 16 10 5 21" />
-                </svg>
-                <span class="text-xs sm:text-sm font-semibold">Klik untuk unggah foto cover</span>
-                <span class="text-[11px] text-white/50 mt-0.5">JPG, PNG, atau WEBP (Maks. 2MB)</span>
-              </div>
-            </label>
-
-            <input id="event-cover" name="cover" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
-          </div>
-
           <!-- Bagian 1: Pilih Hari & Tanggal -->
           <div>
             <div class="flex items-center justify-between gap-2">

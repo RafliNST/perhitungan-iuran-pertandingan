@@ -100,10 +100,11 @@
             @foreach ($upcomingEvents as $event)
               <a href="{{ route('events.show', $event->slug) }}"
                 class="block group relative h-43.75 sm:h-48.75 rounded-[20px] overflow-hidden bg-[#162536] shadow-md cursor-pointer">
-                <img src="{{ `placehold.co/800x450/22364A/C4F135?text=GOR+Badminton+Medan` }}"
-                {{-- <img src="{{ $event->community?->banner_url ?? asset('assets/img/badminton.jpg') }}" --}}
+                <img
+                  src="{{ $event->banner_url ?? $event->community?->banner_url ?? 'https://placehold.co/800x450/22364A/C4F135?text=' . urlencode($event->name) }}"
                   alt="{{ $event->name }}"
-                  class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-300" />
+                  class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-300"
+                />
 
                 <div class="absolute inset-0 bg-linear-to-t from-black/85 via-black/40 to-black/15"></div>
 
@@ -287,11 +288,10 @@
         class="flex flex-col items-center justify-center gap-1 text-[#8E969E] hover:text-[#374B61] w-16 sm:w-20 cursor-pointer">
         <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
           stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="6" width="16" height="10" rx="1.5" />
-          <circle cx="10" cy="11" r="2" />
-          <path d="M6 19h14a2 2 0 0 0 2-2V9" />
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15 15" />
         </svg>
-        <span class="text-[11px] sm:text-xs font-semibold">Iuran</span>
+        <span class="text-[11px] sm:text-xs font-semibold">Riwayat</span>
       </a>
 
       <a href="{{ auth()->check() ? route('profile.show') : route('login') }}"

@@ -145,17 +145,15 @@ class EventPageController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'            => ['required', 'string', 'max:255'],
-            'description'     => ['nullable', 'string'],
-            'event_date'      => ['required', 'date'],
-            'event_time'      => ['required', 'date_format:H:i'],
-            'duration'        => ['required', 'integer', 'min:1', 'max:12'],
-            'banner_url'      => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:5120'],
-            'location'        => ['required', 'string', 'max:255'],
-            'latitude'        => ['nullable', 'numeric'],
-            'longitude'       => ['nullable', 'numeric'],
-            'place_photo_url' => ['nullable', 'url'],
-            'community_id'    => ['nullable', 'integer', 'exists:communities,id'],
+            'name'         => ['required', 'string', 'max:255'],
+            'description'  => ['nullable', 'string'],
+            'event_date'   => ['required', 'date'],
+            'event_time'   => ['required', 'date_format:H:i'],
+            'duration'     => ['required', 'integer', 'min:1', 'max:12'],
+            'cover'        => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'banner_url'   => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'location'     => ['required', 'string', 'max:255'],
+            'community_id' => ['nullable', 'integer', 'exists:communities,id'],
         ]);
 
         $community = ! empty($validated['community_id'])
@@ -164,23 +162,27 @@ class EventPageController extends Controller
 
         Gate::authorize('create', [Event::class, $community]);
 
+        $bannerUrl = null;
+        $uploadedFile = $request->file('cover') ?? $request->file('banner_url');
+        if ($uploadedFile) {
+            $path = $uploadedFile->store('events', 'public');
+            $bannerUrl = asset('storage/' . $path);
+        }
+
         $startTime = Carbon::parse($validated['event_date'] . ' ' . $validated['event_time']);
         $endTime = $startTime->copy()->addHours((int) $validated['duration']);
 
         $event = Event::create([
-            'name'           => $validated['name'],
-            'slug'           => Str::slug($validated['name']) . '-' . Str::random(5),
-            'description'    => $validated['description'],
-            'location'       => $validated['location'],
-            'latitude'       => $validated['latitude'] ?? null,
-            'longitude'      => $validated['longitude'] ?? null,
-            'banner_url'     => $validated['banner_url'] ?? null,
-            'location_image' => $validated['place_photo_url'] ?? null,
-            'start_time'     => $startTime,
-            'end_time'       => $endTime,
-            'community_id'   => $community?->id,
-            'host_id'        => Auth::id(),
-            'status'         => EventStatus::PLANNED,
+            'name'         => $validated['name'],
+            'slug'         => Str::slug($validated['name']) . '-' . Str::random(5),
+            'description'  => $validated['description'] ?? null,
+            'location'     => $validated['location'],
+            'banner_url'   => $bannerUrl,
+            'start_time'   => $startTime,
+            'end_time'     => $endTime,
+            'community_id' => $community?->id,
+            'host_id'      => Auth::id(),
+            'status'       => EventStatus::PLANNED,
         ]);
 
         return redirect()
@@ -405,5 +407,152 @@ class EventPageController extends Controller
             'grand_total'    => $totalGlobalCost + $totalPersonalItemCost,
             'per_player'     => $perPlayer,
         ];
+    }
+
+    public function recap(Event $event)
+    {
+        $event->load(['host', 'community', 'participants.user']);
+
+        $statusValue = $event->status instanceof \BackedEnum
+            ? $event->status->value
+            : (string) $event->status;
+
+        if (! in_array($statusValue, ['completed', 'cancelled'], true)) {
+            return redirect()
+                ->route('events.show', $event->slug)
+                ->with('success', 'Rekap acara tersedia setelah acara diakhiri.');
+        }
+
+        $allPlayers = $this->collectEventPlayers($event);
+        $participantsByUser = $event->participants->keyBy('user_id');
+
+        $attendanceList = $this->buildAttendanceRecap($event, $allPlayers, $participantsByUser);
+        $presentCount = $attendanceList->where('is_present', true)->count();
+        $matches = $this->buildMatchesRecap($event);
+
+        $items = Item::with('expenses.user')
+            ->where('event_id', $event->id)
+            ->orderBy('id')
+            ->get();
+
+        $globalItems = $items->filter(fn (Item $i) => $i->distribution_type === ItemDistributionType::GLOBAL)->values();
+        $nonGlobalItems = $items->filter(fn (Item $i) => $i->distribution_type !== ItemDistributionType::GLOBAL)->values();
+
+        $includeHost = $participantsByUser->has($event->host_id) || $event->participants->isEmpty();
+        $breakdown = $this->buildDuesRecap($event, $allPlayers, $globalItems, $nonGlobalItems, $participantsByUser, $includeHost);
+
+        $billablePlayers = collect($breakdown['per_player'])->filter(fn (array $r) => ! $r['is_host'] && $r['total'] > 0);
+        $paidCount = $billablePlayers->where('is_paid', true)->count();
+        $totalBillableCount = $billablePlayers->count();
+
+        return view('events.recap', compact(
+            'event',
+            'attendanceList',
+            'presentCount',
+            'matches',
+            'globalItems',
+            'nonGlobalItems',
+            'breakdown',
+            'paidCount',
+            'totalBillableCount'
+        ));
+    }
+
+    private function collectEventPlayers(Event $event): \Illuminate\Support\Collection
+    {
+        $players = collect();
+        if ($event->host) {
+            $players->push($event->host);
+        }
+
+        foreach ($event->participants as $participant) {
+            if ($participant->user && (int) $participant->user->id !== (int) $event->host_id) {
+                $players->push($participant->user);
+            }
+        }
+
+        return $players;
+    }
+
+    private function buildAttendanceRecap(Event $event, \Illuminate\Support\Collection $allPlayers, \Illuminate\Support\Collection $participantsByUser): \Illuminate\Support\Collection
+    {
+        return $allPlayers->map(function (User $player) use ($event, $participantsByUser) {
+            $isHostPlayer = (int) $player->id === (int) $event->host_id;
+            $record = $participantsByUser->get($player->id);
+
+            return (object) [
+                'user'        => $player,
+                'is_host'     => $isHostPlayer,
+                'is_present'  => $isHostPlayer || ! empty($record?->attended_at),
+                'attended_at' => $record?->attended_at,
+            ];
+        })->values();
+    }
+
+    private function buildMatchesRecap(Event $event): \Illuminate\Support\Collection
+    {
+        $gamesByTeam = \App\Models\Game::with('user')
+            ->where('event_id', $event->id)
+            ->orderBy('team_id')
+            ->get()
+            ->groupBy('team_id')
+            ->values();
+
+        return $gamesByTeam->chunk(2)->map(function (\Illuminate\Support\Collection $pair) {
+            $pair = $pair->values();
+            $teamAPlayers = $pair->get(0) ?? collect();
+            $teamBPlayers = $pair->get(1) ?? collect();
+
+            $teamAId = $teamAPlayers->first()?->team_id ?? '-';
+            $teamBId = $teamBPlayers->first()?->team_id ?? '-';
+
+            return (object) [
+                'team_a_id' => $teamAId,
+                'team_b_id' => $teamBId,
+                'team_a'    => $teamAPlayers->pluck('user.name')->filter()->join(' / ') ?: "Team #{$teamAId}",
+                'team_b'    => $teamBPlayers->pluck('user.name')->filter()->join(' / ') ?: "Team #{$teamBId}",
+                'score_a'   => (int) ($teamAPlayers->first()?->score ?? 0),
+                'score_b'   => (int) ($teamBPlayers->first()?->score ?? 0),
+            ];
+        })->values();
+    }
+
+    private function buildDuesRecap(
+        Event $event,
+        \Illuminate\Support\Collection $allPlayers,
+        \Illuminate\Support\Collection $globalItems,
+        \Illuminate\Support\Collection $nonGlobalItems,
+        \Illuminate\Support\Collection $participantsByUser,
+        bool $includeHost
+    ): array {
+        $breakdown = $this->computeDuesBreakdown($event, $allPlayers, $globalItems, $nonGlobalItems, $includeHost);
+
+        $personalItemsByUser = [];
+        foreach ($nonGlobalItems as $item) {
+            $unitPrice = (int) ($item->price ?? $item->amount ?? 0);
+            foreach ($item->expenses as $exp) {
+                $personalItemsByUser[$exp->user_id][] = [
+                    'name'       => $item->name,
+                    'qty'        => (int) $exp->qty,
+                    'unit_price' => $unitPrice,
+                    'subtotal'   => $unitPrice * (int) $exp->qty,
+                ];
+            }
+        }
+
+        $breakdown['per_player'] = collect($breakdown['per_player'] ?? [])
+            ->map(function (array $row) use ($participantsByUser, $personalItemsByUser) {
+                $uid = $row['user']->id;
+                $participant = $participantsByUser->get($uid);
+
+                $row['is_paid'] = (bool) ($participant?->is_paid ?? false);
+                $row['personal_items'] = $personalItemsByUser[$uid] ?? [];
+
+                return $row;
+            })
+            ->values()
+            ->all();
+
+        return $breakdown;
     }
 }

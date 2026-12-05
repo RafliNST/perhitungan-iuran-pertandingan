@@ -26,9 +26,10 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['nullable', 'unique:users', 'string', 'min:3', 'max:255'],
-            'password' => ['nullable', 'string', 'min:8'],
-            'profile_picture' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,svg', 'max:5120'],
+            'name'            => ['sometimes', 'required', 'string', 'max:255'],
+            'email'           => ['sometimes', 'required', 'email', 'max:255', 'unique:users,email,' . $this->user()?->id],
+            'password'        => ['nullable', 'string', 'min:8'],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ];
     }
 

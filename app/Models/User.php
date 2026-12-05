@@ -48,6 +48,26 @@ class User extends Authenticatable
         ];
     }
 
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if (! $this->profile_url) {
+            return null;
+        }
+
+        return str_starts_with($this->profile_url, 'http')
+            ? $this->profile_url
+            : asset('storage/' . ltrim($this->profile_url, '/'));
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        return collect(explode(' ', trim((string) $this->name)))
+            ->filter()
+            ->take(2)
+            ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->join('') ?: 'U';
+    }
+
     public function communities()
     {
         return $this->hasMany(Community::class, 'owner_id');

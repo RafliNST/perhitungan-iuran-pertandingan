@@ -74,10 +74,22 @@ $presentPlayers = $presentPlayers->unique('id')->values();
   </div>
 
   @if ($isHost && ! $isCompleted)
-  <button type="button" id="open-complete-modal-btn"
-    class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold shrink-0 shadow-sm transition cursor-pointer">
-    Akhiri Acara
-  </button>
+    <button type="button" id="open-complete-modal-btn"
+      class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold shrink-0 shadow-sm transition cursor-pointer">
+      Akhiri Acara
+    </button>
+  @elseif ($isCompleted)
+    <a href="{{ route('events.recap', $event->slug) }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C4F135] hover:brightness-95 text-[#162536] text-xs sm:text-sm font-bold shrink-0 shadow-sm transition">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+      </svg>
+      <span>Rekap Acara</span>
+    </a>
   @endif
 </header>
 
@@ -230,10 +242,12 @@ $presentPlayers = $presentPlayers->unique('id')->values();
       <div>
         <h2 class="text-white text-base sm:text-lg font-bold">Host</h2>
         <div class="mt-3 inline-flex items-center gap-3 p-3 rounded-2xl bg-[#192838] border-2 border-[#C4F135]">
-          <div
-            class="w-12 h-12 rounded-full bg-[#C4F135] text-[#162536] font-bold flex items-center justify-center ring-2 ring-[#C4F135]/40">
-            {{ strtoupper(substr($event->host?->name ?? 'H', 0, 2)) }}
-          </div>
+          <x-user-avatar
+            :user="$event->host"
+            size="w-12 h-12 text-sm"
+            ring="ring-2 ring-[#C4F135]/40"
+            bg="bg-[#C4F135] text-[#162536]"
+          />
           <div>
             <p class="text-white font-semibold">{{ $event->host?->name ?? 'Host Acara' }}</p>
             <span class="inline-block mt-0.5 text-[11px] font-bold text-[#C4F135]">Hadir</span>
@@ -258,10 +272,12 @@ $presentPlayers = $presentPlayers->unique('id')->values();
           @endphp
           <div
             class="p-3 rounded-2xl bg-[#192838] flex flex-col items-center text-center transition {{ $isPresent ? 'border-2 border-[#C4F135] shadow-[0_0_12px_rgba(196,241,53,0.15)]' : 'border-2 border-dashed border-white/30 opacity-80' }}">
-            <div
-              class="w-12 h-12 rounded-full font-bold flex items-center justify-center text-sm border-2 {{ $isPresent ? 'bg-[#C4F135]/20 text-[#C4F135] border-[#C4F135]' : 'bg-white/10 text-white/75 border-white/30' }}">
-              {{ strtoupper(substr($p->user?->name ?? 'P', 0, 2)) }}
-            </div>
+            <x-user-avatar
+              :user="$p->user"
+              size="w-12 h-12 text-sm"
+              :ring="$isPresent ? 'border-2 border-[#C4F135]' : 'border-2 border-white/30'"
+              :bg="$isPresent ? 'bg-[#C4F135]/20 text-[#C4F135]' : 'bg-white/10 text-white/75'"
+            />
             <span class="mt-2 text-xs sm:text-sm font-semibold text-white truncate w-full">
               {{ $p->user?->name ?? 'Peserta' }}
             </span>

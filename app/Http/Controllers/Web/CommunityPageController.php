@@ -53,7 +53,7 @@ class CommunityPageController extends Controller
         ]);
 
         if ($request->hasFile('cover')) {
-            $path = $request->file('cover')->store('covers', 'public');
+            $path = $request->file('cover')->store('community_banners', 'public');
             $data['banner_url'] = asset('storage/' . $path); // Sesuaikan nama kolom DB Anda (banner_url / banner_url)
         }
 
